@@ -4,7 +4,7 @@ import json
 import requests
 from datetime import datetime
 from dotenv import load_dotenv
-from services.weather_service import WeatherService
+from services.weather_service import WeatherService, local_datetime
 from services.ai_service import AIService
 from services.routing_service import routing_service
 from utils.geo_utils import identify_region
@@ -340,10 +340,12 @@ def get_hourly_forecast():
         # Process the 3-hourly forecast data
         processed_forecast = []
 
+        tz_offset = (data.get("city") or {}).get("timezone", 0)
+
         # Take only the first 5 entries (15 hours)
         for item in data["list"][:5]:
-            # Convert timestamp to datetime
-            dt = datetime.fromtimestamp(item["dt"])
+            # Convert timestamp to the location's local time
+            dt = local_datetime(item["dt"], tz_offset)
 
             # Extract weather factors
             temp_celsius = round(item["main"]["temp"], 1)
@@ -358,16 +360,11 @@ def get_hourly_forecast():
 
             humidity = item["main"]["humidity"]
 
-            # Calculate UV index (simplified estimation based on time and weather)
-            hour = dt.hour
-            uv_index = 0
-            if 6 <= hour <= 18:  # Daylight hours
-                base_uv = 6 * (1 - abs(hour - 12) / 6)  # Peak at noon
-                cloud_factor = 1 - (item["clouds"]["all"] / 100) * 0.5
-                uv_index = round(max(0, base_uv * cloud_factor), 1)
-
-            # Generate pollen estimate (simplified)
-            pollen = generate_pollen_estimate(region_name, dt, item["main"]["temp"])
+            # UV and pollen come from the same estimators as the 5-day forecast
+            uv_index = weather_service._estimate_uv_index(
+                float(item["clouds"]["all"]), lat, dt
+            )
+            pollen = weather_service._estimate_pollen(item, precipitation)
 
             # Prepare the processed entry
             entry = {
@@ -413,42 +410,6 @@ def get_hourly_forecast():
     except Exception as e:
         app.logger.error(f"Error processing hourly forecast: {redact_secrets(e)}")
         return jsonify({"error": "Internal server error"}), 500
-
-
-def generate_pollen_estimate(region, dt, temperature):
-    """Generate a simplified pollen estimate"""
-    # Base pollen levels by region
-    base_pollen = {"Equatorial": 60, "Mid-Latitude": 80, "Polar": 20}
-
-    # Seasonal factor (simplified)
-    month = dt.month
-    if region == "Mid-Latitude":
-        # Higher pollen in spring/early summer
-        if 3 <= month <= 6:
-            seasonal_factor = 1.5
-        elif 7 <= month <= 9:
-            seasonal_factor = 1.2
-        else:
-            seasonal_factor = 0.5
-    else:
-        seasonal_factor = 1.0
-
-    # Temperature factor
-    temp_factor = 1.0
-    if temperature > 20:
-        temp_factor = 1.3
-    elif temperature < 10:
-        temp_factor = 0.7
-
-    # Hour factor (higher in morning/evening)
-    hour = dt.hour
-    if 6 <= hour <= 10 or 17 <= hour <= 20:
-        hour_factor = 1.4
-    else:
-        hour_factor = 0.8
-
-    pollen = base_pollen.get(region, 40) * seasonal_factor * temp_factor * hour_factor
-    return round(max(0, min(300, pollen)))
 
 
 def calculate_activity_ratings(factors, region):
