@@ -88,20 +88,19 @@ class MapService:
         
         return ""
     
-    def get_elevation(self, lat: float, lon: float) -> Optional[float]:
+    def get_elevation(self, lat: float, lon: float) -> Dict[str, Any]:
         """
-        Get elevation for coordinates using Open-Elevation API
+        Rough, deterministic elevation estimate (no external lookup)
         
         Args:
             lat (float): Latitude
             lon (float): Longitude
             
         Returns:
-            float or None: Elevation in meters or None if not available
+            dict: {"elevation_m": float, "estimated": True}
         """
-        # Fallback to estimate based on latitude
-        # More sophisticated models would use digital elevation model (DEM) data
-        return self._estimate_elevation(lat, lon)
+        # Not measured: a coarse regional model, not DEM data
+        return {"elevation_m": self._estimate_elevation(lat, lon), "estimated": True}
     
     def _estimate_elevation(self, lat: float, lon: float) -> float:
         """
@@ -149,9 +148,5 @@ class MapService:
                 elevation += 200
             else:
                 elevation += 100
-        
-        # Add some randomness 
-        import random
-        elevation += random.uniform(-200, 200)
         
         return max(0, round(elevation))
