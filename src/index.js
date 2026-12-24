@@ -17,6 +17,7 @@ import { getCurrentWeather, getWeatherForecast, getHourlyForecast, chatWithAssis
 // Import routing component
 import { RoutePlanner } from './components/routing/RoutePlanner';
 import { isPickingRoutePoint } from './components/routing/aiStart';
+import { buildChatContext, hideSelectLocationHint } from './utils/chatContext';
 
 // Fix Leaflet default icon issue
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -64,6 +65,8 @@ let map = null;
 let drawnItems;
 let currentLocationInfo = null;
 let currentForecast = null;
+let currentWeatherMeta = null; // timezone, sunrise, sunset for the assistant
+let currentHourly = [];
 
 // Expose to window for AI route planning
 window.currentLocationInfo = null;
@@ -810,6 +813,12 @@ async function updateLocationInfo(lat, lng) {
         : `${weatherData.visibility} m`;
     }
 
+    currentWeatherMeta = {
+      timezone: weatherData.timezone,
+      sunrise: weatherData.sunrise,
+      sunset: weatherData.sunset
+    };
+
     // Update sunrise/sunset
     console.log('Sunrise data:', weatherData.sunrise);
     console.log('Sunset data:', weatherData.sunset);
@@ -860,6 +869,8 @@ function showBackendError(error) {
   showDataError(document.getElementById('forecast-container'), 'Forecast', error);
   currentForecast = null;
   window.currentForecast = null;
+  currentHourly = [];
+  currentWeatherMeta = null;
 }
 
 function identifyRegion(lat) {
@@ -1016,6 +1027,7 @@ async function displayHourlyForecast(lat, lng) {
     // Fetch real hourly data from API
     const hourlyResponse = await getHourlyForecast(lat, lng);
     const hourlyData = hourlyResponse.forecast || hourlyResponse;
+    currentHourly = hourlyData;
 
     // Clear container
     hourlyContainer.innerHTML = '';
@@ -1204,6 +1216,8 @@ function enableAssistant() {
   if (userInput) userInput.disabled = false;
   if (sendButton) sendButton.disabled = false;
 
+  hideSelectLocationHint(document.getElementById("chat-messages"));
+
   // Add a welcome message if it's the first time enabling
   const chatMessages = document.getElementById("chat-messages");
   if (
@@ -1248,7 +1262,11 @@ async function handleAssistantMessage(message) {
 
   try {
     // Call the AI assistant API
-    const response = await chatWithAssistant(message, currentLocationInfo, currentForecast);
+    const response = await chatWithAssistant(message, currentLocationInfo, currentForecast, buildChatContext({
+      weatherMeta: currentWeatherMeta,
+      hourly: currentHourly,
+      route: routePlanner ? routePlanner.currentRoute : null
+    }));
     
     // Update the thinking message with the actual response
     const loadingMessageElement = document.getElementById(loadingMessageId);

@@ -171,7 +171,7 @@ class AIService:
             parts.append(f"{float(route['distance_km']):.1f} km")
         if route.get("duration_minutes") is not None:
             parts.append(f"about {round(float(route['duration_minutes']))} min")
-        for key, label in (("elevation_gain", "ascent"), ("elevation_loss", "descent")):
+        for key, label in (("elevation_gain_m", "ascent"), ("elevation_loss_m", "descent")):
             if route.get(key) is not None:
                 parts.append(f"{label} {round(float(route[key]))} m")
         return ", ".join(parts) or "a route is drawn on the map"

@@ -203,7 +203,7 @@ def test_prompt_carries_times_forecasts_and_route(env, service):
         [{"date": "2026-12-25", "weather_description": "rain", "factors": {}, "running": {"rating": "Bad", "confidence": 20},
           "biking": {"rating": "Bad", "confidence": 10}}],
         {"hourly": HOURLY, "local_time": "Thu 24 Dec 2026 10:30", "sunrise": "07:20", "sunset": "16:35",
-         "route": {"distance_km": 12.34, "activity_type": "road_running", "elevation_gain": 85}})
+         "route": {"distance_km": 12.34, "activity_type": "road_running", "elevation_gain_m": 85}})
     system, user = service._build_prompt("What should I wear?", ctx)
     for needle in ("Thu 24 Dec 2026 10:30", "Sunrise 07:20", "sunset 16:35", "3-hourly forecast", "Thu 24 Dec 12:00",
                    "5-day forecast", "Fri 25 Dec", "running Bad (20)", "12.3 km", "ascent 85 m"):

@@ -104,7 +104,7 @@ export async function getHourlyForecast(lat, lng) {
  * @param {Array} forecastData - Weather forecast data
  * @returns {Promise<Object>} - AI response
  */
-export async function chatWithAssistant(message, locationInfo = null, forecastData = []) {
+export async function chatWithAssistant(message, locationInfo = null, forecastData = [], context = null) {
   const url = `${BASE_URL}/assistant/chat`;
   
   return fetchWithErrorHandling(url, {
@@ -112,7 +112,8 @@ export async function chatWithAssistant(message, locationInfo = null, forecastDa
     body: JSON.stringify({
       message,
       location: locationInfo,
-      forecast: forecastData
+      forecast: forecastData,
+      context
     })
   });
 }
