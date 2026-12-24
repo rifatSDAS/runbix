@@ -10,6 +10,7 @@ load_env()
 
 from services.weather_service import WeatherService, local_datetime
 from services.ai_service import AIService
+from services.ai_providers import AIConfigError, provider_name
 from services.routing_service import routing_service
 from utils.geo_utils import identify_region
 from utils.forecast import analyze_conditions
@@ -45,6 +46,35 @@ ai_service = AIService(api_url=os.getenv("OLLAMA_API_URL"))
 # Load standard data
 with open("data/standard_data.json", "r") as f:
     standard_data = json.load(f)
+
+
+def build_chat_context(data):
+    """Turn the page's chat payload into the context the AI prompt uses.
+
+    The browser sends timezone (seconds from UTC), sunrise/sunset (unix time),
+    the 3-hourly forecast and the current route. Local time is computed here.
+    """
+    from datetime import datetime, timezone as _tz
+    raw = (data or {}).get("context") or {}
+    ctx = {"hourly": raw.get("hourly") or [], "route": raw.get("route")}
+    try:
+        offset = int(raw.get("timezone"))
+    except (TypeError, ValueError):
+        offset = None
+    if offset is not None:
+        now = local_datetime(int(datetime.now(_tz.utc).timestamp()), offset)
+        ctx["local_time"] = now.strftime("%a %d %b %Y %H:%M")
+        for key in ("sunrise", "sunset"):
+            try:
+                ctx[key] = local_datetime(int(raw[key]), offset).strftime("%H:%M")
+            except (KeyError, TypeError, ValueError):
+                pass
+    return ctx
+
+
+@app.errorhandler(AIConfigError)
+def handle_ai_config_error(e):
+    return jsonify({"error": str(e), "ai_provider_error": True}), 503
 
 
 @app.route("/")
@@ -202,11 +232,14 @@ def chat_with_assistant():
 
         # Generate AI response
         response = ai_service.generate_response(
-            user_message, location_info, forecast_data
+            user_message, location_info, forecast_data,
+            context=build_chat_context(data),
         )
         
         app.logger.info("Successfully generated response")
         return jsonify({"response": response})
+    except AIConfigError:
+        raise
     except Exception as e:
         app.logger.error(f"Error in chat_with_assistant: {redact_secrets(str(e))}")
         app.logger.exception("Full exception details:")
@@ -230,8 +263,13 @@ def get_region_info():
 
 @app.route("/api/assistant/test", methods=["GET"])
 def test_ollama_connection():
-    """Test endpoint to check Ollama connection"""
+    """Check the configured AI provider. Never returns keys."""
     try:
+        name = provider_name()
+        if name != "ollama":
+            from services.ai_providers import cloud_settings
+            _, model = cloud_settings(name)  # raises AIConfigError if incomplete
+            return jsonify({"status": "configured", "provider": name, "model": model})
         api_url = os.getenv("OLLAMA_API_URL", "http://localhost:11434")
         model = os.getenv("OLLAMA_MODEL", "llama2")
 
@@ -833,7 +871,8 @@ Example: "Round trip route planned for {parsed_request.get('distance_km', 'your'
 Be concise, no weather details."""
 
         ai_explanation = ai_service.generate_response(
-            explanation_prompt, location_info, forecast_data
+            explanation_prompt, location_info, forecast_data,
+            context=build_chat_context(data),
         )
         
         response = {
@@ -846,6 +885,8 @@ Be concise, no weather details."""
         
         return jsonify(response), 200
         
+    except AIConfigError:
+        raise
     except Exception as e:
         app.logger.error(f"Error in AI route planning: {redact_secrets(str(e))}", exc_info=True)
         return jsonify({"error": f"Failed to plan route: {redact_secrets(str(e))}"}), 500

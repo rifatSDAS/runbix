@@ -1,15 +1,20 @@
 import requests
 import json
 import os
+import re
 import time
 import logging
 
+from . import ai_providers as providers
+from .ai_providers import AIConfigError, provider_name
+from utils.redact import redact_secrets
+
 
 class AIService:
-    """Service for generating AI responses using Ollama"""
+    """Generates AI answers with the provider chosen by AI_PROVIDER."""
 
     def __init__(self, api_url="http://localhost:11434"):
-        self.api_url = api_url
+        self.api_url = api_url or os.getenv("OLLAMA_API_URL") or "http://localhost:11434"
         self.model = os.getenv(
             "OLLAMA_MODEL", "llama3.2:1b"
         )
@@ -22,268 +27,314 @@ class AIService:
         # Setup logging
         logging.basicConfig(level=logging.INFO)
         self.logger = logging.getLogger(__name__)
-        self.logger.info(
-            f"Initializing AI Service with Ollama at {api_url}, model: {self.model}"
-        )
+        self.logger.info(f"AI provider: {self._provider_label()}")
 
-    def generate_response(self, user_message, location_info=None, forecast_data=None):
+    # ------------------------------------------------------------------ chat
+
+    def generate_response(self, user_message, location_info=None, forecast_data=None,
+                          context=None):
         """
-        Generate an AI response based on user message and context
+        Generate an AI response.
 
         Args:
             user_message (str): User's message/query
             location_info (dict): Current location information
-            forecast_data (list): Weather forecast data
+            forecast_data (list): 5-day forecast with ratings
+            context (dict): Optional extras from the page: local_time, sunrise,
+                sunset, hourly (3-hourly forecast) and route
 
-        Returns:
-            str: AI generated response
+        Raises AIConfigError when the selected provider is not configured.
         """
-        self.logger.info(f"Generating response for message: {user_message[:100]}...")
-        self.logger.debug(f"Location info: {location_info}")
-        self.logger.debug(f"Forecast data available: {bool(forecast_data)}")
-        
-        # Create context for the AI
-        context = self._prepare_context(location_info, forecast_data)
-
-        # Create prompt
-        prompt = self._create_prompt(user_message, context)
+        self.logger.info(f"Generating response ({self._provider_label()}) for: {user_message[:100]}...")
+        ctx = self._prepare_context(location_info, forecast_data, context)
+        system, user = self._build_prompt(user_message, ctx)
 
         try:
-            # Call Ollama API with retries
-            max_retries = 2
-            retry_delay = 1  # seconds
-
-            for attempt in range(max_retries + 1):
-                try:
-                    self.logger.info(
-                        f"Attempting to call Ollama API (attempt {attempt + 1}/{max_retries + 1})"
-                    )
-                    response = self._call_ollama_api(prompt)
-                    self.logger.info("Successfully generated AI response")
-                    return response
-                except requests.RequestException as e:
-                    if attempt < max_retries:
-                        self.logger.warning(
-                            f"Request failed: {str(e)}. Retrying in {retry_delay} seconds..."
-                        )
-                        time.sleep(retry_delay)
-                        retry_delay *= 2  # Exponential backoff
-                    else:
-                        raise  # Re-raise the last exception if we've exhausted retries
-
+            text = self._call_text(system, user)
+        except AIConfigError:
+            raise
         except Exception as e:
-            self.logger.error(f"Error calling Ollama API: {str(e)}")
-            self.logger.error(f"API URL: {self.api_url}")
-            self.logger.error(f"Model: {self.model}")
-            self.logger.error(f"Exception type: {type(e).__name__}")
+            self.logger.error(f"AI call failed: {redact_secrets(e)}")
+            fallback = self._try_fallback_model(system, user)
+            if fallback is None:
+                return self._generate_fallback_response(user_message, location_info)
+            text = fallback
 
-            # Try with different model if specified
-            fallback_model = os.getenv("OLLAMA_FALLBACK_MODEL")
-            if fallback_model and fallback_model != self.model:
-                try:
-                    self.logger.info(
-                        f"Attempting with fallback model: {fallback_model}"
-                    )
-                    old_model = self.model
-                    self.model = fallback_model
-                    response = self._call_ollama_api(prompt)
-                    self.model = old_model  # Restore original model
-                    return response
-                except Exception as fallback_error:
-                    self.logger.error(
-                        f"Fallback model also failed: {str(fallback_error)}"
-                    )
+        return self._ensure_best_time(user_message, text, ctx)
 
-            # If all attempts fail, return the fallback response
-            self.logger.warning("Using fallback response")
-            return self._generate_fallback_response(user_message, location_info)
+    def _provider_label(self):
+        try:
+            return provider_name()
+        except AIConfigError:
+            return "unconfigured"
 
-    def _prepare_context(self, location_info, forecast_data):
-        """
-        Prepare context information for the AI
+    def _try_fallback_model(self, system, user):
+        """Ollama only: try OLLAMA_FALLBACK_MODEL once."""
+        if provider_name() != "ollama":
+            return None
+        fallback_model = os.getenv("OLLAMA_FALLBACK_MODEL")
+        if not fallback_model or fallback_model == self.model:
+            return None
+        original = self.model
+        try:
+            self.model = fallback_model
+            return self._call_ollama_api(f"{system}\n\n{user}")
+        except Exception as e:
+            self.logger.error(f"Fallback model also failed: {redact_secrets(e)}")
+            return None
+        finally:
+            self.model = original
 
-        Args:
-            location_info (dict): Location information
-            forecast_data (list): Weather forecast data
+    def _call_text(self, system, user):
+        """Plain-text completion from the selected provider."""
+        name = provider_name()
+        if name == "ollama":
+            return self._with_retries(lambda: self._call_ollama_api(f"{system}\n\n{user}"))
+        return self._clean_response(
+            providers.complete(system, user, json_mode=False, max_tokens=700))
 
-        Returns:
-            dict: Formatted context information
-        """
-        context = {
+    def _call_json(self, system, user):
+        """JSON-only completion from the selected provider (route parsing)."""
+        name = provider_name()
+        if name == "ollama":
+            return self._call_ollama_api_json(f"{system}\n\n{user}".strip())
+        return providers.complete(system, user, json_mode=True, max_tokens=300,
+                                  temperature=0.1)
+
+    def _with_retries(self, fn, max_retries=2):
+        delay = 1
+        for attempt in range(max_retries + 1):
+            try:
+                return fn()
+            except requests.RequestException:
+                if attempt == max_retries:
+                    raise
+                time.sleep(delay)
+                delay *= 2
+
+    # --------------------------------------------------------------- context
+
+    def _prepare_context(self, location_info, forecast_data, extra=None):
+        """Collect everything the prompt needs into one dict."""
+        extra = extra or {}
+        ctx = {
             "location": location_info or {},
+            "forecast": list(forecast_data or []),
             "forecast_available": bool(forecast_data),
             "current_conditions": {},
+            "hourly": list(extra.get("hourly") or []),
+            "local_time": extra.get("local_time"),
+            "sunrise": extra.get("sunrise"),
+            "sunset": extra.get("sunset"),
+            "route": extra.get("route"),
         }
+        if forecast_data:
+            ctx["current_conditions"] = forecast_data[0]
+        return ctx
 
-        # Add first day forecast as current conditions if available
-        if forecast_data and len(forecast_data) > 0:
-            context["current_conditions"] = forecast_data[0]
+    @staticmethod
+    def _slot_label(date_str):
+        """'2026-12-24T15:00:00' -> 'Thu 24 Dec 15:00'; a bare date -> 'Thu 24 Dec'."""
+        from datetime import datetime
+        try:
+            if "T" in str(date_str):
+                return datetime.fromisoformat(str(date_str)).strftime("%a %d %b %H:%M")
+            return datetime.fromisoformat(str(date_str)).strftime("%a %d %b")
+        except ValueError:
+            return str(date_str)
 
-            # Add assessment of conditions
-            if "running" in forecast_data[0] and "biking" in forecast_data[0]:
-                context["activity_assessment"] = {
-                    "running": forecast_data[0]["running"],
-                    "biking": forecast_data[0]["biking"],
-                }
+    @classmethod
+    def _format_entry(cls, entry):
+        f = entry.get("factors", {}) or {}
+        temp = (f.get("temperature") or {}).get("celsius")
+        wind = (f.get("wind_speed") or {}).get("kmh")
+        run = entry.get("running") or {}
+        bike = entry.get("biking") or {}
+        return (
+            f"{cls._slot_label(entry.get('date'))}: {entry.get('weather_description', '')}, "
+            f"{temp}C, wind {wind} km/h, rain chance {f.get('precipitation')}%, "
+            f"humidity {f.get('humidity')}%, UV {f.get('uv_index')} (estimated); "
+            f"running {run.get('rating', '--')} ({run.get('confidence', '-')}), "
+            f"biking {bike.get('rating', '--')} ({bike.get('confidence', '-')})"
+        )
 
-        return context
+    @staticmethod
+    def _format_route(route):
+        if not route:
+            return None
+        parts = []
+        if route.get("name"):
+            parts.append(str(route["name"]))
+        if route.get("activity_type"):
+            parts.append(str(route["activity_type"]).replace("_", " "))
+        if route.get("distance_km") is not None:
+            parts.append(f"{float(route['distance_km']):.1f} km")
+        if route.get("duration_minutes") is not None:
+            parts.append(f"about {round(float(route['duration_minutes']))} min")
+        for key, label in (("elevation_gain", "ascent"), ("elevation_loss", "descent")):
+            if route.get(key) is not None:
+                parts.append(f"{label} {round(float(route[key]))} m")
+        return ", ".join(parts) or "a route is drawn on the map"
 
-    def _create_prompt(self, user_message, context):
-        """
-        Create a prompt for the AI model
+    def _build_prompt(self, user_message, ctx):
+        """Return (system, user) text for the model."""
+        system = (
+            "You are the assistant of RunBiX, an app that helps people plan outdoor "
+            "running and biking from the weather forecast. Give concise, practical, "
+            "conversational advice (clothing, safety, pacing, timing). Use only the "
+            "data given below; never invent weather. UV values are estimates, say so "
+            "if you mention them. When asked for the best time (or when to go), "
+            "choose one time slot from the 3-hourly list (or a day from the 5-day "
+            "list if there is no 3-hourly list) and name it exactly as written there."
+        )
+        lines = []
+        loc = ctx["location"]
+        if loc:
+            lines.append(
+                f"Location: {loc.get('lat')}, {loc.get('lon', loc.get('lng'))}; "
+                f"{loc.get('region', '')} region, {loc.get('climate', '')} climate.")
+        if ctx.get("local_time"):
+            lines.append(f"Local time now: {ctx['local_time']}")
+        if ctx.get("sunrise") or ctx.get("sunset"):
+            lines.append(f"Sunrise {ctx.get('sunrise', '?')}, sunset {ctx.get('sunset', '?')} (local).")
+        if ctx["hourly"]:
+            lines.append("3-hourly forecast with ratings:")
+            lines += [f"- {self._format_entry(e)}" for e in ctx["hourly"][:8]]
+        if ctx["forecast"]:
+            lines.append("5-day forecast with ratings:")
+            lines += [f"- {self._format_entry(e)}" for e in ctx["forecast"][:5]]
+        if not ctx["hourly"] and not ctx["forecast"]:
+            lines.append("No forecast is available.")
+        route = self._format_route(ctx.get("route"))
+        lines.append(f"Current route: {route}" if route else "Current route: none.")
+        best = self._best_slot(ctx, user_message_activity=None)
+        if best:
+            lines.append(f"Best-rated slot overall: {best['label']} "
+                         f"({best['activity']} {best['rating']}).")
+        user = "\n".join(lines) + f"\n\nUser question: {user_message}"
+        return system, user
 
-        Args:
-            user_message (str): User's message
-            context (dict): Context information
+    # ------------------------------------------------------------- best time
 
-        Returns:
-            str: Formatted prompt
-        """
-        # Start with system instructions
-        prompt = """You are an intelligent assistant for a running and biking weather app called RunBiX. 
-Your purpose is to help users plan their outdoor running and biking activities based on weather conditions.
+    _BEST_TIME_RE = re.compile(
+        r"\b(best|good|ideal|optimal|right)\s+time\b|\bwhen\s+(should|can|is|would|do)\b"
+        r"|\bwhat\s+time\b|\bbest\s+(hour|moment|slot|day)\b", re.I)
 
-Please provide helpful, concise advice about running and biking based on the weather forecast and location information.
-Focus on practical tips related to:
-- Best times for outdoor activities
-- Appropriate clothing and gear
-- Safety considerations
-- Performance expectations in current conditions
+    @classmethod
+    def asks_best_time(cls, message):
+        return bool(cls._BEST_TIME_RE.search(message or ""))
 
-Keep responses conversational, positive, and specific to the location and forecast provided.
-"""
+    def _best_slot(self, ctx, user_message_activity=None):
+        """Highest-rated slot. Prefers 3-hourly daylight slots, then any 3-hourly, then days."""
+        def score(e, act):
+            r = (e.get(act) or {})
+            return r.get("confidence") if isinstance(r.get("confidence"), (int, float)) else -1
 
-        # Add context information if available
-        if context["location"]:
-            region = context["location"].get("region", "")
-            climate = context["location"].get("climate", "")
-            prompt += f"\nCurrent location: {region} region with {climate} climate."
+        def pick(entries):
+            acts = [user_message_activity] if user_message_activity else ["running", "biking"]
+            best = None
+            for e in entries:
+                for act in acts:
+                    s = score(e, act)
+                    if s >= 0 and (best is None or s > best[0]):
+                        best = (s, e, act)
+            return best
 
-        if context["forecast_available"]:
-            conditions = context["current_conditions"]
-            temp_c = (
-                conditions.get("factors", {}).get("temperature", {}).get("celsius", "")
-            )
-            desc = conditions.get("weather_description", "")
+        entries = ctx["hourly"] or ctx["forecast"]
+        if ctx["hourly"] and ctx.get("sunrise") and ctx.get("sunset"):
+            day = [e for e in ctx["hourly"]
+                   if ctx["sunrise"] <= str(e.get("date", ""))[11:16] <= ctx["sunset"]]
+            entries = day or ctx["hourly"]
+        found = pick(entries)
+        if not found:
+            return None
+        s, e, act = found
+        return {"label": self._slot_label(e.get("date")), "activity": act,
+                "rating": (e.get(act) or {}).get("rating", "--"), "entry": e}
 
-            prompt += f"\nCurrent weather: {temp_c}°C, {desc}."
+    def _ensure_best_time(self, user_message, text, ctx):
+        """When asked for the best time, make sure the reply names a forecast slot."""
+        if not self.asks_best_time(user_message):
+            return text
+        low = user_message.lower()
+        activity = ("biking" if any(w in low for w in ("bike", "biking", "cycl", "ride"))
+                    else "running" if any(w in low for w in ("run", "jog")) else None)
+        best = self._best_slot(ctx, activity)
+        if not best:
+            return text
+        entries = ctx["hourly"] or ctx["forecast"]
+        names_slot = False
+        for e in entries:
+            d = str(e.get("date", ""))
+            if "T" in d:
+                hh, mm = d[11:13], d[14:16]
+                h12 = str(int(hh) % 12 or 12)
+                pats = [f"{hh}:{mm}", f"{h12}:{mm}", f"{h12} ?(am|pm)"]
+                if any(re.search(p, text, re.I) for p in pats):
+                    names_slot = True
+                    break
+            elif self._slot_label(d) in text or d in text:
+                names_slot = True
+                break
+        if names_slot:
+            return text
+        return (f"{text}\n\nBest time in the forecast: {best['label']} "
+                f"({best['activity']}: {best['rating']}).")
 
-            if "activity_assessment" in context:
-                run_rating = context["activity_assessment"]["running"]["rating"]
-                bike_rating = context["activity_assessment"]["biking"]["rating"]
-                prompt += f"\nConditions are rated {run_rating} for running and {bike_rating} for biking."
-
-        # Add the user's question
-        prompt += f"\n\nUser question: {user_message}\n\nYour response:"
-
-        return prompt
+    # ---------------------------------------------------------------- ollama
 
     def _call_ollama_api(self, prompt):
-        """
-        Call the Ollama API to generate a response
-
-        Args:
-            prompt (str): The formatted prompt
-
-        Returns:
-            str: Generated response
-        """
+        """Call Ollama /api/generate for a text answer."""
         url = f"{self.api_url}/api/generate"
-
         data = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
             "options": {
-                "temperature": 0.7,  # Moderate temperature
-                "top_k": 40,  # Standard value
-                "top_p": 0.9,  # Standard nucleus sampling
-                "repeat_penalty": 1.1,  # Prevent repetition
-                "num_ctx": 2048,  # Reduced context for faster inference
-                "num_predict": 500,  # Increased for complete responses
+                "temperature": 0.7,
+                "top_k": 40,
+                "top_p": 0.9,
+                "repeat_penalty": 1.1,
+                "num_ctx": 4096,  # forecast context needs more than 2048
+                "num_predict": 500,
             },
         }
-
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
-
-        self.logger.info(f"Sending request to Ollama: {url} with model {self.model}")
-        self.logger.debug(f"Prompt length: {len(prompt)} characters")
-
-        try:
-            response = requests.post(
-                url, json=data, headers=headers, timeout=self.timeout
-            )
-            response.raise_for_status()
-            result = response.json()
-
-            # Extract the generated text
-            if "response" in result:
-                raw_response = result["response"]
-                # Clean up deepseek-r1 thinking tags if present
-                cleaned_response = self._clean_response(raw_response)
-                self.logger.info(f"Generated response length: {len(cleaned_response)} characters")
-                return cleaned_response
-            else:
-                raise Exception(f"Unexpected response format from Ollama API: {result}")
-        except requests.exceptions.Timeout:
-            self.logger.error(f"Request to Ollama API timed out after {self.timeout} seconds")
-            raise Exception(
-                f"Request to Ollama API timed out after {self.timeout} seconds"
-            )
-        except requests.exceptions.ConnectionError as e:
-            self.logger.error(f"Failed to connect to Ollama API at {url}: {str(e)}")
-            raise Exception(
-                f"Failed to connect to Ollama API at {url}. Is Ollama running?"
-            )
-        except requests.exceptions.HTTPError as e:
-            self.logger.error(f"HTTP error when calling Ollama API: {str(e)}")
-            self.logger.error(f"Response content: {response.text[:500]}")
-            raise Exception(f"HTTP error when calling Ollama API: {str(e)}")
-        except json.JSONDecodeError as e:
-            self.logger.error(f"Failed to parse JSON: {str(e)}")
-            self.logger.error(f"Response text: {response.text[:200]}")
-            raise Exception(
-                f"Failed to parse response from Ollama API as JSON: {response.text[:100]}"
-            )
-        except Exception as e:
-            self.logger.error(f"Unexpected error in _call_ollama_api: {str(e)}")
-            raise
+        result = self._post_ollama(url, data)
+        if "response" in result:
+            return self._clean_response(result["response"])
+        raise Exception(f"Unexpected response format from Ollama API: {result}")
 
     def _call_ollama_api_json(self, prompt):
-        """
-        Call Ollama API with forced JSON output mode.
-        Use for structured data extraction only (e.g. route parsing).
-        Lower temperature for deterministic output; num_predict capped to keep
-        the response tight so the model doesn't wander outside the JSON block.
-        """
+        """Ollama with forced JSON output (route parsing)."""
         url = f"{self.api_url}/api/generate"
         data = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "format": "json",  # forces valid JSON output (Workaround A)
-            "options": {
-                "temperature": 0.1,
-                "num_predict": 250,
-            },
+            "format": "json",
+            "options": {"temperature": 0.1, "num_predict": 250},
         }
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        self.logger.info(f"Sending JSON-mode request to Ollama: {url} model={self.model}")
+        result = self._post_ollama(url, data)
+        if "response" in result:
+            return result["response"]
+        raise Exception(f"Unexpected response format from Ollama JSON API: {result}")
+
+    def _post_ollama(self, url, data):
         try:
-            response = requests.post(url, json=data, headers=headers, timeout=self.timeout)
+            response = requests.post(
+                url, json=data,
+                headers={"Content-Type": "application/json", "Accept": "application/json"},
+                timeout=self.timeout)
             response.raise_for_status()
-            result = response.json()
-            if "response" in result:
-                return result["response"]
-            raise Exception(f"Unexpected response format from Ollama JSON API: {result}")
+            return response.json()
         except requests.exceptions.Timeout:
             raise Exception(f"Request to Ollama API timed out after {self.timeout} seconds")
-        except requests.exceptions.ConnectionError as e:
+        except requests.exceptions.ConnectionError:
             raise Exception(f"Failed to connect to Ollama API at {url}. Is Ollama running?")
         except requests.exceptions.HTTPError as e:
-            raise Exception(f"HTTP error when calling Ollama JSON API: {str(e)}")
-        except json.JSONDecodeError as e:
-            raise Exception(f"Failed to parse JSON-mode response from Ollama: {response.text[:100]}")
+            raise Exception(f"HTTP error when calling Ollama API: {e}")
+        except ValueError:
+            raise Exception("Failed to parse response from Ollama API as JSON")
 
     def _clean_response(self, response):
         """
@@ -410,7 +461,7 @@ Output:"""
 
         try:
             # Use JSON-mode API call (Workaround A — forces valid JSON)
-            response = self._call_ollama_api_json(prompt)
+            response = self._call_json("Reply with a single JSON object and nothing else.", prompt)
             self.logger.info(f"Raw AI response: {response[:500]}")
             
             # Clean response and extract JSON
@@ -447,8 +498,10 @@ Output:"""
             
             return result
             
+        except AIConfigError:
+            raise
         except Exception as e:
-            self.logger.error(f"Error parsing route request: {str(e)}")
+            self.logger.error(f"Error parsing route request: {redact_secrets(e)}")
             self.logger.info("Falling back to keyword-based parsing")
             result = self._fallback_route_parsing(user_message, location_info)
             self.logger.info(f"Fallback parsing result: {result}")
