@@ -57,6 +57,15 @@ test('Clear Route removes chart, stats, marker and resets the button', () => {
   expect(planner.elevationOpen).toBe(false);
 });
 
+test('clearing also removes the old AI result message', () => {
+  const { els, planner } = setup();
+  els['ai-route-response'].innerHTML = 'old';
+  els['ai-route-response'].style.display = 'block';
+  planner.clearRoute();
+  expect(els['ai-route-response'].innerHTML).toBe('');
+  expect(els['ai-route-response'].style.display).toBe('none');
+});
+
 test('open profile follows a new route (displayRoute); closed stays closed', () => {
   const { els, planner } = setup();
   planner.displayRouteInfo = jest.fn();

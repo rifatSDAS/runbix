@@ -436,6 +436,7 @@ export class RoutePlanner {
                 return;
             }
             
+            this.clearAIResponse();
             this.displayRoute(data);
             
         } catch (error) {
@@ -473,6 +474,14 @@ export class RoutePlanner {
 
         // An open elevation profile follows the new route; a closed one stays closed
         this.refreshElevation();
+    }
+
+    clearAIResponse() {
+        const div = document.getElementById('ai-route-response');
+        if (div) {
+            div.innerHTML = '';
+            div.style.display = 'none';
+        }
     }
 
     setElevationOpen(open) {
@@ -577,6 +586,9 @@ export class RoutePlanner {
             this.elevationProfile.clear();
         }
         this.setElevationOpen(false);
+        if (!keepStart) {
+            this.clearAIResponse();
+        }
         
         // Clear inputs
         if (!keepStart) {
