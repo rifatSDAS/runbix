@@ -21,3 +21,6 @@ __pycache__/
 
 # Editor
 .vscode/
+
+# Local Claude Code settings
+/.claude/
