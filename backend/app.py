@@ -28,7 +28,13 @@ app.logger.setLevel(logging.INFO)
 
 from flask_cors import CORS
 
-CORS(app, resources={r"/api/*": {"origins": "*", "methods": ["GET", "POST", "OPTIONS"], "allow_headers": ["Content-Type"]}})
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:8080").split(",")
+    if o.strip()
+]
+
+CORS(app, resources={r"/api/*": {"origins": ALLOWED_ORIGINS, "methods": ["GET", "POST", "OPTIONS"], "allow_headers": ["Content-Type"]}})
 
 # Initialize services
 weather_service = WeatherService(api_key=os.getenv("OPENWEATHER_API_KEY"))
@@ -140,9 +146,16 @@ def get_weather_forecast():
         return jsonify({"error": redact_secrets(str(e))}), 500
 
 
+ALLOWED_TILE_LAYERS = {
+    "clouds_new", "precipitation_new", "pressure_new", "wind_new", "temp_new",
+}
+
+
 @app.route("/api/weather/tile/<layer_type>/<int:z>/<int:x>/<int:y>", methods=["GET"])
 def get_weather_tile(layer_type, z, x, y):
     """Proxy for weather map tiles to hide API key"""
+    if layer_type not in ALLOWED_TILE_LAYERS:
+        return jsonify({"error": f"Unsupported tile layer: {layer_type}"}), 400
     try:
         # Get API key from environment variables
         api_key = os.getenv("OPENWEATHER_API_KEY")
@@ -898,4 +911,4 @@ def get_elevation():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=os.getenv("FLASK_DEBUG", "0").strip().lower() in ("1", "true", "yes", "on"), port=5000)
