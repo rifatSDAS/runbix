@@ -25,6 +25,7 @@ export class RoutePlanner {
         this.currentRoute = null;
         this.routeLayer = null;
         this.markers = [];
+        this.elevationOpen = false;
         this.activityType = 'road_running';
         this.profiles = {};
         this.savedRoutes = this.loadSavedRoutes();
@@ -469,6 +470,32 @@ export class RoutePlanner {
         
         // Display route info
         this.displayRouteInfo(routeData);
+
+        // An open elevation profile follows the new route; a closed one stays closed
+        this.refreshElevation();
+    }
+
+    setElevationOpen(open) {
+        const elevBtn = document.getElementById('show-elevation');
+        const container = document.getElementById('elevation-profile-container');
+        this.elevationOpen = !!open;
+        if (container) {
+            container.style.display = open ? 'block' : 'none';
+            if (!open) container.innerHTML = '';
+        }
+        if (elevBtn) {
+            elevBtn.textContent = open ? '📊 Hide Elevation Profile' : '📊 Show Elevation Profile';
+            if (open) elevBtn.classList.add('active');
+            else elevBtn.classList.remove('active');
+        }
+    }
+
+    refreshElevation() {
+        if (!this.elevationOpen || !this.currentRoute) return;
+        const container = document.getElementById('elevation-profile-container');
+        if (container) {
+            this.elevationProfile.showProfileInline(container, this.currentRoute);
+        }
     }
     
     displayRouteInfo(routeData) {
@@ -548,12 +575,8 @@ export class RoutePlanner {
         if (this.elevationProfile) {
             this.elevationProfile.hide();
             this.elevationProfile.clear();
-            const elevBtn = document.getElementById('show-elevation');
-            if (elevBtn) {
-                elevBtn.textContent = '📊 Elevation';
-                elevBtn.classList.remove('active');
-            }
         }
+        this.setElevationOpen(false);
         
         // Clear inputs
         if (!keepStart) {
@@ -628,30 +651,19 @@ export class RoutePlanner {
     }
     
     toggleElevation() {
-        const elevBtn = document.getElementById('show-elevation');
-        let container = document.getElementById('elevation-profile-container');
+        const container = document.getElementById('elevation-profile-container');
         
         if (!container) {
             alert('Elevation profile container not available');
             return;
         }
         
-        if (container.style.display === 'none' || container.innerHTML.trim() === '') {
-            // Show elevation - render inline
-            container.style.display = 'block';
-            
-            if (this.currentRoute) {
-                this.elevationProfile.showProfileInline(container, this.currentRoute);
-            }
-            elevBtn.textContent = '📊 Hide Elevation Profile';
-            elevBtn.classList.add('active');
+        if (!this.elevationOpen) {
+            this.setElevationOpen(true);
+            this.refreshElevation();
         } else {
-            // Hide elevation
-            container.style.display = 'none';
-            container.innerHTML = '';
             this.elevationProfile.clear();
-            elevBtn.textContent = '📊 Elevation';
-            elevBtn.classList.remove('active');
+            this.setElevationOpen(false);
         }
     }
     
@@ -761,7 +773,9 @@ export class RoutePlanner {
             return;
         }
         
+        const wasOpen = this.elevationOpen;
         this.clearRoute();
+        if (wasOpen) this.setElevationOpen(true);
         this.displayRoute(route);
         alert(`Loaded route: ${route.name}`);
     }
@@ -825,7 +839,9 @@ export class RoutePlanner {
             responseDiv.innerHTML = '<div class="ai-loading">Analyzing your request and weather conditions...</div>';
             
             // An AI request replaces the manual route; the start point stays.
+            const elevationWasOpen = this.elevationOpen;
             this.clearRoute(true);
+            if (elevationWasOpen) this.setElevationOpen(true);
             this.addMarker(L.latLng(start.lat, start.lon), 'Start', 'green');
             document.getElementById('start-point').value = `${start.lat.toFixed(6)}, ${start.lon.toFixed(6)}`;
             document.getElementById('start-lat').value = start.lat;

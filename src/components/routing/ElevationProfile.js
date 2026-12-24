@@ -440,6 +440,18 @@ export class ElevationProfile {
         if (this.elevationControl) {
             this.elevationControl.clear();
         }
+
+        // Elevation hover marker on the map, if one was drawn
+        if (this.marker && this.map) {
+            this.map.removeLayer(this.marker);
+        }
+        this.marker = null;
+
+        // Inline chart and its gain / loss / range values
+        const inline = document.getElementById('elevation-profile-container');
+        if (inline) {
+            inline.innerHTML = '';
+        }
         
         if (this.ctx) {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
