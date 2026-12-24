@@ -22,6 +22,13 @@ _BASE_URLS = {
 _ENV_PREFIX = {"openai": "OPENAI", "gemini": "GEMINI", "grok": "GROK", "anthropic": "ANTHROPIC"}
 
 
+class AIUnavailableError(Exception):
+    """The AI provider timed out or failed. The message is safe to show to users."""
+
+    def __init__(self, message="The AI assistant is unavailable right now (timeout or error). Please try again later."):
+        super().__init__(message)
+
+
 class AIConfigError(Exception):
     """The selected AI provider is not configured. The message is safe to show."""
 

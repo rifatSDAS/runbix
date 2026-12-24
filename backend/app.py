@@ -10,7 +10,7 @@ load_env()
 
 from services.weather_service import WeatherService, local_datetime
 from services.ai_service import AIService
-from services.ai_providers import AIConfigError, provider_name
+from services.ai_providers import AIConfigError, AIUnavailableError, provider_name
 from services.routing_service import routing_service
 from utils.geo_utils import identify_region
 from utils.forecast import analyze_conditions
@@ -75,6 +75,11 @@ def build_chat_context(data):
 @app.errorhandler(AIConfigError)
 def handle_ai_config_error(e):
     return jsonify({"error": str(e), "ai_provider_error": True}), 503
+
+
+@app.errorhandler(AIUnavailableError)
+def handle_ai_unavailable(e):
+    return jsonify({"error": str(e), "ai_unavailable": True}), 503
 
 
 @app.route("/")
@@ -238,7 +243,7 @@ def chat_with_assistant():
         
         app.logger.info("Successfully generated response")
         return jsonify({"response": response})
-    except AIConfigError:
+    except (AIConfigError, AIUnavailableError):
         raise
     except Exception as e:
         app.logger.error(f"Error in chat_with_assistant: {redact_secrets(str(e))}")
@@ -870,10 +875,14 @@ Provide a single short sentence (10-15 words) confirming the route.
 Example: "Round trip route planned for {parsed_request.get('distance_km', 'your')} km {parsed_request.get('activity_type', 'activity').replace('_', ' ')}."
 Be concise, no weather details."""
 
-        ai_explanation = ai_service.generate_response(
-            explanation_prompt, location_info, forecast_data,
-            context=build_chat_context(data),
-        )
+        try:
+            ai_explanation = ai_service.generate_response(
+                explanation_prompt, location_info, forecast_data,
+                context=build_chat_context(data),
+            )
+        except AIUnavailableError:
+            # The route itself does not need the AI sentence; leave it out.
+            ai_explanation = None
         
         response = {
             "parsed_request": parsed_request,

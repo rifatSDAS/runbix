@@ -6,7 +6,7 @@ import time
 import logging
 
 from . import ai_providers as providers
-from .ai_providers import AIConfigError, provider_name
+from .ai_providers import AIConfigError, AIUnavailableError, provider_name
 from utils.redact import redact_secrets
 
 
@@ -22,7 +22,7 @@ class AIService:
         # tinyllama:1.1b (faster),
         # deepseek-r1:1.5b (reasoning, best quality, slower)
         # also change .env file first
-        self.timeout = int(os.getenv("OLLAMA_TIMEOUT", "30"))
+        self.timeout = int(os.getenv("OLLAMA_TIMEOUT", "120"))
 
         # Setup logging
         logging.basicConfig(level=logging.INFO)
@@ -57,7 +57,7 @@ class AIService:
             self.logger.error(f"AI call failed: {redact_secrets(e)}")
             fallback = self._try_fallback_model(system, user)
             if fallback is None:
-                return self._generate_fallback_response(user_message, location_info)
+                raise AIUnavailableError() from e
             text = fallback
 
         return self._ensure_best_time(user_message, text, ctx)
@@ -366,51 +366,6 @@ class AIService:
             return "I apologize, but I'm having trouble generating a complete response. Please try asking your question again."
         
         return cleaned
-
-    def _generate_fallback_response(self, user_message, location_info):
-        """
-        Generate a fallback response when AI service is unavailable
-
-        Args:
-            user_message (str): User's message
-            location_info (dict): Location information
-
-        Returns:
-            str: Fallback response
-        """
-        user_message_lower = user_message.lower()
-        region = location_info.get("region", "") if location_info else ""
-
-        # Generic fallback response
-        fallback = "I'm sorry, I'm having trouble connecting to my knowledge base. "
-
-        # More specific response based on query type
-        if any(keyword in user_message_lower for keyword in ["run", "running", "jog"]):
-            if region == "Equatorial":
-                fallback += "For running in equatorial regions, early morning or evening is best to avoid heat and humidity. Stay hydrated and protect yourself from UV."
-            elif region == "Mid-Latitude":
-                fallback += "For running in mid-latitude regions, spring and fall offer ideal conditions. Check the forecast for the specific day you plan to run."
-            elif region == "Polar":
-                fallback += "Running in polar regions requires proper cold-weather gear and attention to ice conditions. Consider shorter runs in extreme conditions."
-            else:
-                fallback += "For running, check the forecast for your specific day and dress appropriately for the conditions."
-
-        elif any(
-            keyword in user_message_lower for keyword in ["bike", "biking", "cycling"]
-        ):
-            if region == "Equatorial":
-                fallback += "For cycling in equatorial regions, early morning rides help avoid heat. Wind tends to be less of an issue than in other regions, but hydration is crucial."
-            elif region == "Mid-Latitude":
-                fallback += "Mid-latitude cycling conditions vary by season. Spring and fall are typically best, with summer requiring heat management and winter needing proper gear."
-            elif region == "Polar":
-                fallback += "Biking in polar regions may require specialized equipment like fat bikes or studded tires. Wind protection is essential."
-            else:
-                fallback += "For biking, wind and precipitation are particularly important factors to consider in the forecast."
-
-        else:
-            fallback += "Please check the weather forecast displayed for specific conditions and recommendations for your outdoor activities."
-
-        return fallback
 
     def parse_route_request(self, user_message, location_info=None, forecast_data=None):
         """

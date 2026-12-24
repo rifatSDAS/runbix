@@ -234,3 +234,32 @@ def test_chat_context_local_time_and_sun(env, client):
     ctx = app_module.build_chat_context({"context": {"timezone": 3600, "sunrise": 1766560000, "sunset": 1766590000,
                                                        "hourly": HOURLY, "route": None}})
     assert len(ctx["local_time"]) > 10 and ctx["sunrise"] != ctx["sunset"] and ctx["hourly"] == HOURLY
+
+
+def test_failure_raises_unavailable_not_canned_reply(monkeypatch):
+    from services.ai_providers import AIUnavailableError
+    from services.ai_service import AIService
+    monkeypatch.setenv("AI_PROVIDER", "ollama")
+    monkeypatch.delenv("OLLAMA_FALLBACK_MODEL", raising=False)
+    service = AIService()
+    monkeypatch.setattr(service, "_call_text", lambda s, u: (_ for _ in ()).throw(Exception("timed out")))
+    with pytest.raises(AIUnavailableError):
+        service.generate_response("hi", {"region": "Mid-Latitude"}, [])
+    assert not hasattr(service, "_generate_fallback_response")
+
+
+def test_default_ollama_timeout_is_120(monkeypatch):
+    from services.ai_service import AIService
+    monkeypatch.delenv("OLLAMA_TIMEOUT", raising=False)
+    assert AIService().timeout == 120
+
+
+def test_chat_endpoint_returns_503_when_ai_unavailable(monkeypatch):
+    import app as app_module
+    from services.ai_providers import AIUnavailableError
+    from services.ai_service import AIService
+    monkeypatch.setattr(app_module.ai_service, "generate_response",
+                        lambda *a, **k: (_ for _ in ()).throw(AIUnavailableError()))
+    r = app_module.app.test_client().post("/api/assistant/chat", json={"message": "hi"})
+    assert r.status_code == 503
+    assert r.get_json()["ai_unavailable"] is True

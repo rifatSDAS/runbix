@@ -10,6 +10,8 @@ services:
     environment:
       # Inside the compose network Ollama is reachable by service name
       OLLAMA_API_URL: http://ollama:11434
+      # Seconds to wait for the model (the gunicorn timeout in the Dockerfile is higher)
+      OLLAMA_TIMEOUT: "120"
     depends_on:
       - ollama
     restart: unless-stopped

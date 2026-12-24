@@ -1220,7 +1220,7 @@ async function handleAssistantMessage(message) {
   } catch (error) {
     console.error("Error chatting with assistant:", error);
     
-    const errorText = `The assistant could not be reached: ${error.message}`;
+    const errorText = 'The AI assistant is unavailable right now (it timed out or failed). Please try again later.';
     const loadingMessageElement = document.getElementById(loadingMessageId);
     if (loadingMessageElement) {
       loadingMessageElement.textContent = errorText;
