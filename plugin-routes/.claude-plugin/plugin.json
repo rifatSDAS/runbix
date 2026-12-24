@@ -1,7 +1,9 @@
 {
   "name": "runbix-routes",
   "displayName": "RunBiX Routes",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "repository": "https://github.com/rifatSDAS/runbix",
+  "supportUrl": "https://github.com/rifatSDAS/runbix/issues",
   "description": "Creates GPX routes for running and biking that follow mapped roads and trails. For Claude Code, with your own free OpenRouteService key.",
   "author": { "name": "Kazi Rifat Ahmed", "url": "https://kazirifatahmed.com" },
   "license": "Apache-2.0",
