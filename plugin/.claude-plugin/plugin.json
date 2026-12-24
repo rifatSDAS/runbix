@@ -1,12 +1,21 @@
 {
   "name": "runbix",
   "displayName": "RunBiX",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repository": "https://github.com/rifatSDAS/runbix",
   "supportUrl": "https://github.com/rifatSDAS/runbix/issues",
   "description": "Scores the weather for running and biking, and creates GPX waypoint files for GPS devices.",
-  "author": { "name": "Kazi Rifat Ahmed", "url": "https://kazirifatahmed.com" },
+  "author": {
+    "name": "Kazi Rifat Ahmed",
+    "url": "https://kazirifatahmed.com"
+  },
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
-  "keywords": ["running", "cycling", "weather", "gpx"]
+  "keywords": [
+    "running",
+    "cycling",
+    "weather",
+    "gpx"
+  ],
+  "privacyPolicyUrl": "https://github.com/rifatSDAS/runbix/blob/main/PRIVACY.md"
 }
