@@ -106,6 +106,7 @@ class WeatherService:
             weather_data["uv_index"] = self._estimate_uv_index(
                 float(item["clouds"]["all"]), float(lat),
                 local_datetime(item["dt"], data.get("timezone", 0)),
+                is_night=not (data["sys"]["sunrise"] <= data["dt"] <= data["sys"]["sunset"]),
             )
             weather_data["pollen"] = self._estimate_pollen(item, weather_data["precipitation"])
         except Exception:
@@ -248,7 +249,8 @@ class WeatherService:
                 # Make sure we have a valid float for latitude
                 lat_val = float(lat)
                 uv_index = self._estimate_uv_index(
-                    float(cloud_cover), lat_val, local_datetime(mid_day_item["dt"], tz_offset)
+                    float(cloud_cover), lat_val, local_datetime(mid_day_item["dt"], tz_offset),
+                    is_night=mid_day_item.get("sys", {}).get("pod") == "n",
                 )
             except Exception as e:
                 # Fallback to default value in case of errors
@@ -324,7 +326,7 @@ class WeatherService:
 
     #     return round(uv_index, 1)
 
-    def _estimate_uv_index(self, cloud_cover, lat, dt):
+    def _estimate_uv_index(self, cloud_cover, lat, dt, is_night=False):
         """
         Estimate UV index based on cloud cover and location
 
@@ -332,10 +334,14 @@ class WeatherService:
             cloud_cover (float): Cloud cover percentage
             lat (float): Latitude
             dt (datetime): Date and time
+            is_night (bool): True when the sun is down at the location
 
         Returns:
-            float: Estimated UV index
+            float: Estimated UV index (0 at night)
         """
+        if is_night:
+            return 0.0
+
         # Ensure lat is a float
         try:
             lat_float = float(lat)

@@ -76,7 +76,7 @@ def test_current_weather_uv_month_uses_location_time(server_tz):
         "weather": [{"main": "Clear", "description": "clear sky", "icon": "01d"}],
         "main": {"temp": 20, "feels_like": 20, "humidity": 50, "pressure": 1000},
         "wind": {"speed": 3}, "clouds": {"all": 0}, "visibility": 10000,
-        "sys": {"sunrise": 0, "sunset": 0}, "dt": ts(2025, 4, 30, 20),
+        "sys": {"sunrise": ts(2025, 4, 30, 18), "sunset": ts(2025, 4, 30, 21)}, "dt": ts(2025, 4, 30, 20),
         "timezone": TOKYO, "name": "Tokyo",
     }
     with patch.object(svc, "_get", return_value=raw):

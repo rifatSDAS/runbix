@@ -15,7 +15,7 @@ RAW_CURRENT = {
     "wind": {"speed": 3},
     "clouds": {"all": 20},
     "visibility": 10000,
-    "sys": {"sunrise": 1, "sunset": 2},
+    "sys": {"sunrise": 1750000000 - 3600, "sunset": 1750000000 + 3600},
     "timezone": 0,
     "dt": 1750000000,  # June: northern summer
 }
