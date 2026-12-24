@@ -49,3 +49,23 @@ export function createToggleState(onChange = () => {}) {
     toggle: () => { set(!open); return open; },
   };
 }
+
+// Holds at most one marker for the chosen search result. `create(latlng, name)`
+// builds and shows a marker and returns an object with remove().
+export function createSelectionMarker(create) {
+  let current = null;
+  return {
+    show(latlng, name) {
+      if (current) current.remove();
+      current = create(latlng, name);
+      return current;
+    },
+    clear() {
+      if (!current) return false;
+      current.remove();
+      current = null;
+      return true;
+    },
+    has: () => current !== null,
+  };
+}

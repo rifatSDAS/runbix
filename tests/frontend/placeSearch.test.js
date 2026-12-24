@@ -30,7 +30,7 @@ describe('place search', () => {
   });
 });
 
-import { createToggleState } from '../../src/components/map/placeSearchCore';
+import { createToggleState, createSelectionMarker } from '../../src/components/map/placeSearchCore';
 
 describe('collapsible search box', () => {
   test('starts closed; toggle opens and a second toggle closes', () => {
@@ -50,5 +50,34 @@ describe('collapsible search box', () => {
     s.open();
     expect(s.close()).toBe(true); // this click only closed the box
     expect(s.close()).toBe(false);
+  });
+});
+
+describe('search result blue dot', () => {
+  const make = () => {
+    const created = [];
+    const marker = createSelectionMarker((latlng, name) => {
+      const m = { latlng, name, removed: false, remove() { this.removed = true; } };
+      created.push(m);
+      return m;
+    });
+    return { marker, created };
+  };
+
+  test('a new search moves the dot: only one is ever shown', () => {
+    const { marker, created } = make();
+    marker.show([1, 2], 'A');
+    marker.show([3, 4], 'B');
+    expect(created.filter((m) => !m.removed)).toHaveLength(1);
+    expect(created[1].name).toBe('B');
+  });
+
+  test('clear removes the dot and reports whether there was one', () => {
+    const { marker, created } = make();
+    expect(marker.clear()).toBe(false);
+    marker.show([1, 2], 'A');
+    expect(marker.clear()).toBe(true);
+    expect(created[0].removed).toBe(true);
+    expect(marker.has()).toBe(false);
   });
 });

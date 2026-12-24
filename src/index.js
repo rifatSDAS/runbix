@@ -32,6 +32,7 @@ import { getCurrentWeather, getWeatherForecast, getHourlyForecast, chatWithAssis
 
 // Import routing component
 import { PlaceSearchControl } from './components/map/PlaceSearch';
+import { createSelectionMarker } from './components/map/placeSearchCore';
 import { RoutePlanner } from './components/routing/RoutePlanner';
 import { isPickingRoutePoint } from './components/routing/aiStart';
 import { buildChatContext, hideSelectLocationHint } from './utils/chatContext';
@@ -279,6 +280,7 @@ function initMap() {
     if (isPickingRoutePoint(map)) return;
     // A click that closes the place search box does not also select a location.
     if (placeSearchControl && placeSearchControl.closeIfOpen()) return;
+    searchResultDot.clear();
     updateLocationInfo(e.latlng.lat, e.latlng.lng);
   });
 
@@ -295,7 +297,8 @@ function initMap() {
     if (layer instanceof L.Marker) {
       // Get coordinates from marker
       const latlng = layer.getLatLng();
-        updateLocationInfo(latlng.lat, latlng.lng);
+      searchResultDot.clear();
+      updateLocationInfo(latlng.lat, latlng.lng);
     } else if (layer instanceof L.Polyline) {
       // It's a route - use the start point
       const latlngs = layer.getLatLngs();
@@ -362,9 +365,21 @@ function initRoutingPlanner() {
 //** Map Helper Functions */
 let placeSearchControl = null;
 
+// One blue dot with a white border for the chosen search result.
+const searchResultDot = createSelectionMarker((latlng, name) => {
+  const dot = L.circleMarker(latlng, {
+    radius: 8, color: '#ffffff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1,
+    className: 'search-result-dot', bubblingMouseEvents: false,
+  }).addTo(map);
+  dot.bindTooltip(name, { direction: 'top', offset: [0, -8] });
+  dot.on('click', () => dot.openTooltip()); // tap on touch screens
+  return dot;
+});
+
 function addSearchControl() {
   placeSearchControl = new PlaceSearchControl({
     onSelect: (latlng, name) => {
+      searchResultDot.show(latlng, name);
       map.setView(latlng, 10);
       updateLocationInfo(latlng.lat, latlng.lng);
     },
