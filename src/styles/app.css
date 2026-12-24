@@ -1428,15 +1428,19 @@ footer {
 
 .routing-panel {
     position: absolute;
-    top: 80px;
-    left: 20px;
-    width: 450px;
-    max-height: calc(100vh - 100px);
+    /* Sized by the map (its containing block), not the viewport, so the
+       footer or page edge can never cover it. The panel scrolls internally. */
+    top: 10px;
+    left: 50px;
+    width: min(450px, calc(100% - 60px));
+    max-height: calc(100% - 20px);
     background: white;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1000;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
     display: none; /* Hidden by default */
 }
 
@@ -1447,6 +1451,9 @@ footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1;
 }
 
 .routing-header h4 {
@@ -1475,9 +1482,6 @@ footer {
 
 .routing-body {
     padding: 15px;
-    max-height: calc(100vh - 140px);
-    overflow-y: auto;
-    overflow-x: hidden;
 }
 
 .routing-body .form-group {
@@ -2198,10 +2202,10 @@ footer {
 /* Mobile responsiveness */
 @media (max-width: 768px) {
     .routing-panel {
-        left: 10px;
+        left: 54px; /* clear of the zoom buttons */
         right: 10px;
         width: auto;
-        max-width: calc(100vw - 20px);
+        max-width: none;
     }
     
     .routing-body {
