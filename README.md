@@ -152,4 +152,22 @@ The built files will be in `dist/` and can be served by the Flask app.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+RunBiX is licensed under the [Apache License 2.0](LICENSE). The Claude plugin in `plugin/` is under the same license.
+
+### Third-party terms to check before running a public instance
+
+The code dependencies are permissively licensed, but several services this app calls have usage terms that a public deployment may breach. Review them before you publish a hosted version. This is a list of things to check, not legal advice.
+
+| Item | Concern |
+| --- | --- |
+| Esri "Satellite" and "Terrain (ESRI Topo)" tiles (`server.arcgisonline.com`) | Esri's terms for ArcGIS basemaps are aimed at ArcGIS users with an account or API key. Using the public tile URLs without one in a public app may not be allowed. Highest risk: remove these layers or get an Esri key before going public. |
+| OpenStreetMap standard tiles (`tile.openstreetmap.org`) | The [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light use only, forbids heavy or commercial-scale traffic, and the service can block you. Use a commercial or self-hosted tile provider for a busy site. Attribution is shown. |
+| Nominatim search (`nominatim.openstreetmap.org`) | The [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows 1 request per second and forbids search-as-you-type. The map search box can send a request per keystroke, and it is called from the browser. Use your own Nominatim or a geocoding provider for a public site. |
+| OpenTopoMap tiles | CC-BY-SA. Attribution is shown. Run on donated servers, so heavy use is discouraged. |
+| OpenWeather (data and weather map tiles) | Free plan limits (calls per minute and per day) and attribution apply. OpenWeather publishes its data under open licences (CC BY-SA 4.0 / ODbL) with attribution and share-alike duties if you redistribute derived data. Check your plan and the current terms. |
+| OpenRouteService | Free key has daily and per-minute quotas. Credit "openrouteservice.org by HeiGIT | OpenStreetMap contributors". Read the HeiGIT terms before offering routing to the public. |
+| Google Fonts and CDNs (`fonts.googleapis.com`, unpkg, jsDelivr, cdnjs) | Fonts are open licensed (OFL), but the visitor's browser contacts Google and the CDNs, which can matter under EU privacy law. Self-host them if that is a problem. Font Awesome Free needs its attribution kept (icons CC BY 4.0). |
+| `leaflet-editable` | WTFPL. Permissive, but some organizations do not accept it. |
+| `jsts` / `@turf/jsts` (pulled in by Turf) | EDL-1.0 OR EPL-1.0. EDL-1.0 is BSD-style, so this is fine. The npm license metadata is just not an SPDX name, so license scanners flag it. |
+| Llama 3.2 (default Ollama model in the docs) | Not shipped here, but you pull it yourself. It has its own [Community License](https://www.llama.com/llama3_2/license/) and acceptable use policy. Choose another model if that does not suit you. |
+| Cloud AI providers (OpenAI, Gemini, Grok, Anthropic) | Their API terms apply to you, including what they may do with the text you send. See the AI provider section of this README. |

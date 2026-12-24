@@ -20,8 +20,11 @@
     "geospatial",
     "map"
   ],
-  "author": "",
-  "license": "MIT",
+  "author": {
+    "name": "Kazi Rifat Ahmed",
+    "url": "https://kazirifatahmed.com"
+  },
+  "license": "Apache-2.0",
   "dependencies": {
     "@turf/turf": "^7.3.1",
     "bootstrap": "^5.3.8",
@@ -50,5 +53,13 @@
     "webpack-bundle-analyzer": "^5.1.0",
     "webpack-cli": "^6.0.1",
     "webpack-dev-server": "^5.2.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rifatSDAS/runbix.git"
+  },
+  "homepage": "https://github.com/rifatSDAS/runbix#readme",
+  "bugs": {
+    "url": "https://github.com/rifatSDAS/runbix/issues"
   }
 }
