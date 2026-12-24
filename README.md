@@ -44,7 +44,7 @@ npm start
 
 Open <http://localhost:8080>. The Flask API runs on port 5000. You can start them separately with `npm run server` and `npm run dev`.
 
-For production, `npm run build` writes the frontend to `dist/`, and the Flask app serves it (for example with `gunicorn backend.app:app` from the project root).
+For production, `npm run build` writes the frontend to `dist/`, and the Flask app serves it (for example with `PYTHONPATH=backend gunicorn --timeout 300 backend.app:app` from the project root).
 
 Settings are read from `.env` (see [.env.example](.env.example)). `.env` is ignored by git; never commit it. API keys stay on the server and are masked in logs and error messages.
 
