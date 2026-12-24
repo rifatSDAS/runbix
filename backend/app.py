@@ -75,7 +75,7 @@ def get_current_weather():
                 "temperature": weather_data["temperature"],
                 "wind_speed": weather_data["wind_speed"],
                 "humidity": weather_data["humidity"],
-                "precipitation": 0,
+                "precipitation": weather_data["precipitation"],
                 "uv_index": weather_data.get("uv_index", 3),
                 "pollen": weather_data.get("pollen", 50),
             }

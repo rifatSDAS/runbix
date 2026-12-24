@@ -23,6 +23,18 @@ def local_datetime(timestamp, offset_seconds=0):
     return datetime.fromtimestamp(timestamp, timezone.utc).replace(tzinfo=None) + timedelta(seconds=offset)
 
 
+# OpenWeather condition groups that mean precipitation is falling right now.
+PRECIPITATING_CONDITIONS = {"Thunderstorm", "Drizzle", "Rain", "Snow"}
+
+
+def current_precipitation(weather_entries):
+    """100 when OpenWeather reports precipitation now, else 0 (no forecast pop exists)."""
+    for entry in weather_entries or []:
+        if entry.get("main") in PRECIPITATING_CONDITIONS:
+            return 100
+    return 0
+
+
 class WeatherService:
     """Service for fetching weather data from OpenWeatherMap API"""
 
@@ -80,6 +92,7 @@ class WeatherService:
             "sunrise": data["sys"]["sunrise"],
             "sunset": data["sys"]["sunset"],
             "timezone": data["timezone"],
+            "precipitation": current_precipitation(data["weather"]),
         }
 
         # Raw inputs for the UV/pollen estimators (same ones the forecast uses)
@@ -94,7 +107,7 @@ class WeatherService:
                 float(item["clouds"]["all"]), float(lat),
                 local_datetime(item["dt"], data.get("timezone", 0)),
             )
-            weather_data["pollen"] = self._estimate_pollen(item, 0)
+            weather_data["pollen"] = self._estimate_pollen(item, weather_data["precipitation"])
         except Exception:
             pass
 
