@@ -100,12 +100,12 @@ class WeatherService:
         )
 
         # Process the 3-hour forecast data into daily forecasts
-        daily_forecasts = self._process_forecast_data(data)
+        daily_forecasts = self._process_forecast_data(data, lat)
 
         # Ensure we return exactly 5 days
         return daily_forecasts[:5]
 
-    def _process_forecast_data(self, data):
+    def _process_forecast_data(self, data, lat=0.0):
         """
         Process raw 3-hour forecast data into daily forecasts
 
