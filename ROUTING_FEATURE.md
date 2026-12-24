@@ -6,7 +6,7 @@ The routing feature allows users to plan running and biking routes with activity
 ## Phase 1 Implementation Complete ✅
 
 ### Backend Components
-- **routing_service.py**: OpenRouteService integration with OSRM fallback
+- **routing_service.py**: OpenRouteService integration
 - **Routing endpoints**:
   - `GET /api/routing/profiles` - Get available activity profiles
   - `POST /api/routing/plan` - Plan a route between points
@@ -62,7 +62,6 @@ npm start
 
 ### Features
 - **Activity-Specific Routing**: Different route profiles for each activity type
-- **Fallback System**: Automatically falls back to OSRM if OpenRouteService limit reached
 - **Route Caching**: 1-hour cache to reduce API calls
 - **Rate Limiting**: Smart rate limiter tracks daily API usage
 - **Elevation Data**: Get elevation gain/loss for trails/mountains
@@ -71,21 +70,11 @@ npm start
 ## API Behavior
 
 ### Primary: OpenRouteService
-- Used when API key is configured
+- API key required (`OPENROUTE_API_KEY`)
 - Activity-specific profiles (foot-walking, foot-hiking, cycling-road, cycling-mountain, cycling-regular)
 - Provides elevation data
 - 2000 requests/day free tier
 - Avoids specific surface types based on activity
-
-### Fallback: OSRM
-- Used when:
-  - OpenRouteService API key not configured
-  - Daily rate limit reached
-  - OpenRouteService request fails
-- Free, unlimited requests
-- Uses generic "foot" or "bike" profiles
-- No elevation data (returns null)
-- Still provides accurate routing
 
 ## Technical Details
 
@@ -94,8 +83,7 @@ npm start
 2. Frontend sends POST to `/api/routing/plan`
 3. Backend checks cache (1 hour expiry)
 4. If not cached:
-   - Try OpenRouteService (if API key + quota available)
-   - Fallback to OSRM if needed
+   - Call OpenRouteService (requires API key and remaining daily quota)
 5. Return GeoJSON geometry with route data
 6. Frontend displays route on map with Leaflet
 
@@ -198,14 +186,11 @@ These features are planned for mobile app first before web app.
 - Check console for API errors
 
 ### Rate Limit Reached
-- System automatically falls back to OSRM
 - Wait until next day for OpenRouteService quota reset
 - Consider upgrading OpenRouteService plan for more requests
 
 ### Elevation Data Missing
-- Only available with OpenRouteService
-- OSRM fallback doesn't provide elevation
-- Shows "Elevation data not available from OSRM" message
+- Comes from OpenRouteService; routes without it show "Elevation data not available"
 
 ## Dependencies
 - **leaflet-routing-machine**: Route planning UI
@@ -235,8 +220,7 @@ Configuration (data/)
 ## Notes
 - **No Mapbox Dependencies**: Uses `polyline` package, not `@mapbox/polyline`
 - **Project Structure**: Follows existing Flask/Webpack/Leaflet architecture
-- **OpenRouteService**: Primary routing API with activity-specific profiles
-- **OSRM**: Free fallback service, unlimited requests
+- **OpenRouteService**: Routing API with activity-specific profiles
 - **Caching**: Reduces API calls, 1-hour expiry
 - **Rate Limiting**: Smart tracking prevents quota overages
 

@@ -399,10 +399,6 @@ export class ElevationProfile {
         ctx.font = '12px Arial';
         ctx.fillText(`Route provider: ${routeData.provider}`, canvas.width / 2, canvas.height / 2 + 10);
         
-        if (routeData.provider === 'osrm') {
-            ctx.fillText('Use OpenRouteService API for elevation data', canvas.width / 2, canvas.height / 2 + 30);
-        }
-        
         this.displayElevationStats(routeData);
     }
     

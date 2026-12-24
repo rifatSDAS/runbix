@@ -20,9 +20,7 @@ It analyzes weather conditions to provide personalized recommendations based on 
 ### Route Planning (NEW!)
 - **Activity-Specific Routing**: Plan routes for road running, trail running, road biking, mountain biking, and gravel biking
 - **Interactive Route Planning**: Click to pick start/end points and add waypoints on the map
-- **Dual Routing APIs**:
-  - Primary: OpenRouteService (2000 req/day, elevation data, activity-specific profiles)
-  - Fallback: OSRM (unlimited, free, generic profiles)
+- **Routing API**: OpenRouteService (API key required, 2000 req/day, elevation data, activity-specific profiles)
 - **Route Editing**: Drag waypoints to modify routes, add/remove intermediate points
 - **Elevation Profiles**: Visual elevation charts with gain/loss statistics
 - **Turn-by-Turn Directions**: Detailed navigation instructions
