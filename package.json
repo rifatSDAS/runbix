@@ -32,8 +32,7 @@
     "leaflet-routing-machine": "^3.2.12",
     "leaflet-search": "^4.0.0",
     "leaflet.elevation": "^0.0.3",
-    "polyline": "^0.2.0",
-    "runbix": "file:"
+    "polyline": "^0.2.0"
   },
   "devDependencies": {
     "@babel/core": "^7.28.5",
