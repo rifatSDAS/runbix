@@ -7,7 +7,23 @@ import './components/map/CustomFullscreenControl.css';
 import { CustomFullscreenControl } from './components/map/CustomFullscreenControl';
 
 // Import Leaflet
+// Styles, fonts and icons are bundled by webpack (no CDN, no Google Fonts)
+import 'bootstrap/dist/css/bootstrap.min.css';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import '@fontsource/montserrat/400.css';
+import '@fontsource/montserrat/500.css';
+import '@fontsource/montserrat/600.css';
+import '@fontsource/montserrat/700.css';
+import '@fontsource/poppins/300.css';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+import 'leaflet/dist/leaflet.css';
+import 'leaflet-draw/dist/leaflet.draw.css';
+import 'bootstrap';
 import L from 'leaflet';
+import { weatherIconUrl } from './utils/weatherIcons';
 
 // Import API client
 // import { getCurrentWeather, getWeatherForecast, chatWithAssistant, getRegionInfo } from './utils/apiClient';
@@ -24,21 +40,7 @@ import { buildChatContext, hideSelectLocationHint } from './utils/chatContext';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-// Dynamically load CSS to avoid webpack processing issues
-function loadCSS(url) {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = url;
-  document.head.appendChild(link);
-}
-
-// Add Leaflet and plugin CSS
-document.addEventListener('DOMContentLoaded', () => {
-  loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
-  loadCSS('https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css');
-});
-
-// Import Leaflet plugins after loading the CSS
+// Leaflet plugins
 import 'leaflet-draw';
 
 
@@ -914,7 +916,7 @@ function displayEmbeddedWeather(data) {
   
   // Set weather icon
   const iconElement = weatherContent.querySelector('.embedded-weather-icon');
-  iconElement.src = `https://openweathermap.org/img/wn/${data.weather.icon}@2x.png`;
+  iconElement.src = weatherIconUrl(data.weather.icon);
   iconElement.alt = data.weather.description;
   
   // Set humidity
@@ -994,7 +996,7 @@ async function displayHourlyForecast(lat, lng) {
       // Set weather info
       cardClone.querySelector('.hourly-desc').textContent = hourlyEntry.weather_description;
       cardClone.querySelector('.hourly-weather-icon').src =
-          `https://openweathermap.org/img/wn/${hourlyEntry.weather_icon}@2x.png`;
+          weatherIconUrl(hourlyEntry.weather_icon);
 
       // Store temperature and wind values as data attributes
       card.dataset.tempC = hourlyEntry.factors.temperature.celsius;
@@ -1080,7 +1082,7 @@ function displayForecast(forecastData, regionName) {
       cardClone.querySelector('.forecast-time').textContent = formattedDate;
       cardClone.querySelector('.forecast-desc').textContent = day.weather_description;
       cardClone.querySelector('.forecast-weather-icon').src =
-          `https://openweathermap.org/img/wn/${day.weather_icon}@2x.png`;
+          weatherIconUrl(day.weather_icon);
 
       // Store temperature and wind values as data attributes for unit toggling
       card.dataset.tempC = day.factors.temperature.celsius;
@@ -1319,45 +1321,8 @@ function addAssistantMessage(message) {
 
 //** Export and Module Integration */
 //** Helpers and Integration */
-// Create CSS loaders dynamically to avoid webpack issues with Leaflet assets
-function loadLeafletCSS() {
-  // Define the CSS files to load
-  const cssFiles = [
-    'https://unpkg.com/leaflet@1.9.3/dist/leaflet.css',
-    'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css'
-  ];
-  
-  // Create link elements for each CSS file
-  cssFiles.forEach(file => {
-    if (!document.querySelector(`link[href="${file}"]`)) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = file;
-      document.head.appendChild(link);
-    }
-  });
-}
-
-// Fix Leaflet icons - helper function
-function fixLeafletDefaultIcon() {
-  // Fix default icon path issues in Leaflet
-  delete L.Icon.Default.prototype._getIconUrl;
-  
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.3/dist/images/marker-icon-2x.png',
-    iconUrl: 'https://unpkg.com/leaflet@1.9.3/dist/images/marker-icon.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.9.3/dist/images/marker-shadow.png',
-  });
-}
-
 // Initialize when the document is ready
 document.addEventListener('DOMContentLoaded', () => {
-  // Load CSS
-  loadLeafletCSS();
-  
-  // Fix Leaflet icon issue
-  fixLeafletDefaultIcon();
-  
   // Initialize application
   initializeApp();
 });

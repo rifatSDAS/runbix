@@ -112,11 +112,6 @@ module.exports = (env, argv) => {
                         noErrorOnMissing: true
                     },
                     {
-                        from: 'node_modules/leaflet-search/images',
-                        to: 'assets/images/leaflet-search',
-                        noErrorOnMissing: true
-                    },
-                    {
                         from: 'node_modules/leaflet-draw/dist/images',
                         to: 'assets/images/leaflet-draw',
                         noErrorOnMissing: true

@@ -1,10 +1,11 @@
 {
   "name": "runbix",
   "displayName": "RunBiX",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Scores the weather for running and biking, and creates GPX files for GPS devices.",
   "author": { "name": "Kazi Rifat Ahmed", "url": "https://kazirifatahmed.com" },
   "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
   "keywords": ["running", "cycling", "weather", "gpx", "routes"],
   "network": { "hosts": ["api.heigit.org"] },
   "mcpServers": {
