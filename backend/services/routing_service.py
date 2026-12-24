@@ -213,24 +213,34 @@ class RoutingService:
         try:
             feature = data['features'][0]
             props = feature['properties']
-            segments = props['segments'][0]
+            segments_list = props.get('segments') or []
+            distance_km = props['summary']['distance'] / 1000
+            duration_minutes = props['summary']['duration'] / 60
+            # Running: derive duration from distance and configured speed.
+            # Biking keeps the ORS duration.
+            speed = profile.get('speed_kmh')
+            if str(profile.get('api_profile', '')).startswith('foot-') and speed:
+                duration_minutes = distance_km / speed * 60
+            steps = [st for seg in segments_list for st in seg.get('steps', [])]
+            ascent = sum(seg.get('ascent', 0) or 0 for seg in segments_list)
+            descent = sum(seg.get('descent', 0) or 0 for seg in segments_list)
             
             return {
                 'success': True,
                 'provider': 'openrouteservice',
                 'activity_type': profile['display_name'],
                 'geometry': feature['geometry'],
-                'distance_km': props['summary']['distance'] / 1000,
-                'duration_minutes': props['summary']['duration'] / 60,
-                'elevation_gain_m': segments.get('ascent', 0),
-                'elevation_loss_m': segments.get('descent', 0),
+                'distance_km': distance_km,
+                'duration_minutes': duration_minutes,
+                'elevation_gain_m': ascent,
+                'elevation_loss_m': descent,
                 'instructions': [
                     {
                         'text': step['instruction'],
                         'distance_m': step['distance'],
                         'duration_s': step['duration']
                     }
-                    for step in segments.get('steps', [])
+                    for step in steps
                 ],
                 'color': profile.get('color', '#3498db')
             }
