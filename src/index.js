@@ -277,6 +277,8 @@ function initMap() {
   map.on('click', function (e) {
     // A click that picks a route point must not change the selected location.
     if (isPickingRoutePoint(map)) return;
+    // A click that closes the place search box does not also select a location.
+    if (placeSearchControl && placeSearchControl.closeIfOpen()) return;
     updateLocationInfo(e.latlng.lat, e.latlng.lng);
   });
 
@@ -293,7 +295,7 @@ function initMap() {
     if (layer instanceof L.Marker) {
       // Get coordinates from marker
       const latlng = layer.getLatLng();
-      updateLocationInfo(latlng.lat, latlng.lng);
+        updateLocationInfo(latlng.lat, latlng.lng);
     } else if (layer instanceof L.Polyline) {
       // It's a route - use the start point
       const latlngs = layer.getLatLngs();
@@ -358,9 +360,11 @@ function initRoutingPlanner() {
 }
 
 //** Map Helper Functions */
+let placeSearchControl = null;
+
 function addSearchControl() {
-  new PlaceSearchControl({
-    onSelect: (latlng) => {
+  placeSearchControl = new PlaceSearchControl({
+    onSelect: (latlng, name) => {
       map.setView(latlng, 10);
       updateLocationInfo(latlng.lat, latlng.lng);
     },

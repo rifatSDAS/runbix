@@ -29,3 +29,26 @@ describe('place search', () => {
     expect(ATTRIBUTION_HTML).toMatch(/OpenStreetMap/);
   });
 });
+
+import { createToggleState } from '../../src/components/map/placeSearchCore';
+
+describe('collapsible search box', () => {
+  test('starts closed; toggle opens and a second toggle closes', () => {
+    const changes = [];
+    const s = createToggleState((o) => changes.push(o));
+    expect(s.isOpen()).toBe(false);
+    s.toggle();
+    expect(s.isOpen()).toBe(true);
+    s.toggle();
+    expect(s.isOpen()).toBe(false);
+    expect(changes).toEqual([true, false]);
+  });
+
+  test('close() reports whether it closed something, so a closing map click selects nothing', () => {
+    const s = createToggleState();
+    expect(s.close()).toBe(false); // box already closed: the click may select a location
+    s.open();
+    expect(s.close()).toBe(true); // this click only closed the box
+    expect(s.close()).toBe(false);
+  });
+});

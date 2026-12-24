@@ -30,3 +30,22 @@ export async function searchPlaces(query, limiter, fetchFn = fetch) {
   return response.json();
 }
 
+
+// Open/closed state of the collapsible search box.
+// close() returns true only if the box was open, so a map click that closes
+// the box can tell the caller not to also select a location.
+export function createToggleState(onChange = () => {}) {
+  let open = false;
+  const set = (value) => {
+    if (open === value) return false;
+    open = value;
+    onChange(open);
+    return true;
+  };
+  return {
+    isOpen: () => open,
+    open: () => set(true),
+    close: () => set(false),
+    toggle: () => { set(!open); return open; },
+  };
+}
