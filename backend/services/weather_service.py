@@ -67,6 +67,21 @@ class WeatherService:
             "timezone": data["timezone"],
         }
 
+        # Raw inputs for the UV/pollen estimators (same ones the forecast uses)
+        try:
+            item = {
+                "dt": data["dt"],
+                "clouds": {"all": data.get("clouds", {}).get("all", 0)},
+                "weather": data["weather"],
+                "main": data["main"],
+            }
+            weather_data["uv_index"] = self._estimate_uv_index(
+                float(item["clouds"]["all"]), float(lat), datetime.fromtimestamp(item["dt"])
+            )
+            weather_data["pollen"] = self._estimate_pollen(item, 0)
+        except Exception:
+            pass
+
         return weather_data
 
     def get_forecast(self, lat, lon):
@@ -200,7 +215,7 @@ class WeatherService:
             # Fix for the float error - ensure we're passing a number, not a dict
             try:
                 # Make sure we have a valid float for latitude
-                lat_val = float(self.lat) if hasattr(self, "lat") else 0.0
+                lat_val = float(lat)
                 uv_index = self._estimate_uv_index(
                     float(cloud_cover), lat_val, datetime.fromtimestamp(mid_day_item["dt"])
                 )

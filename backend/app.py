@@ -68,13 +68,13 @@ def get_current_weather():
                 "wind_speed": weather_data["wind_speed"],
                 "humidity": weather_data["humidity"],
                 "precipitation": 0,
-                "uv_index": 3,
-                "pollen": 50,
+                "uv_index": weather_data.get("uv_index", 3),
+                "pollen": weather_data.get("pollen", 50),
             }
             ratings = analyze_conditions(factors, region_standards)
             weather_data["running"] = ratings["running"]
             weather_data["biking"] = ratings["biking"]
-            # UV and pollen here are fixed placeholder values, not measurements
+            # UV and pollen come from the same estimators as the forecast, not measurements
             weather_data["estimated_fields"] = ["uv_index", "pollen"]
         except Exception as e:
             app.logger.error(f"Error calculating activity ratings: {redact_secrets(str(e))}")
