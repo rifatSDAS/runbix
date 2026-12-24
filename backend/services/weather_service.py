@@ -1,11 +1,26 @@
 import requests
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from utils.redact import redact_secrets
 
 
 class WeatherServiceError(RuntimeError):
     """Upstream weather error with secrets already removed from the message."""
+
+
+def local_datetime(timestamp, offset_seconds=0):
+    """Naive datetime in the location's own time.
+
+    OpenWeatherMap gives UTC timestamps plus the location's UTC offset in
+    seconds (city.timezone for forecasts, timezone for current weather). Using
+    the server's time zone instead would group days, pick "midday" and choose
+    the UV month by the wrong clock.
+    """
+    try:
+        offset = int(offset_seconds or 0)
+    except (TypeError, ValueError):
+        offset = 0
+    return datetime.fromtimestamp(timestamp, timezone.utc).replace(tzinfo=None) + timedelta(seconds=offset)
 
 
 class WeatherService:
@@ -76,7 +91,8 @@ class WeatherService:
                 "main": data["main"],
             }
             weather_data["uv_index"] = self._estimate_uv_index(
-                float(item["clouds"]["all"]), float(lat), datetime.fromtimestamp(item["dt"])
+                float(item["clouds"]["all"]), float(lat),
+                local_datetime(item["dt"], data.get("timezone", 0)),
             )
             weather_data["pollen"] = self._estimate_pollen(item, 0)
         except Exception:
@@ -171,8 +187,10 @@ class WeatherService:
         # Group by day
         days_data = {}
 
+        tz_offset = (data.get("city") or {}).get("timezone", 0)
+
         for item in data["list"]:
-            dt = datetime.fromtimestamp(item["dt"])
+            dt = local_datetime(item["dt"], tz_offset)
             date_key = dt.strftime("%Y-%m-%d")
 
             if date_key not in days_data:
@@ -189,7 +207,7 @@ class WeatherService:
                 (
                     item
                     for item in items
-                    if 12 <= datetime.fromtimestamp(item["dt"]).hour <= 15
+                    if 12 <= local_datetime(item["dt"], tz_offset).hour <= 15
                 ),
                 items[0],  # Fallback to first item if no midday found
             )
@@ -217,7 +235,7 @@ class WeatherService:
                 # Make sure we have a valid float for latitude
                 lat_val = float(lat)
                 uv_index = self._estimate_uv_index(
-                    float(cloud_cover), lat_val, datetime.fromtimestamp(mid_day_item["dt"])
+                    float(cloud_cover), lat_val, local_datetime(mid_day_item["dt"], tz_offset)
                 )
             except Exception as e:
                 # Fallback to default value in case of errors
