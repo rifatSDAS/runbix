@@ -38,9 +38,10 @@ The routing feature allows users to plan running and biking routes with activity
    OPENROUTE_API_KEY=your_api_key_here
    ```
 
-### 2. Install Dependencies (Already Done)
+### 2. Install Dependencies
 ```bash
-npm install leaflet-routing-machine leaflet.elevation leaflet-editable leaflet-geometryutil togpx tokml @turf/turf polyline
+npm install
+pip install -r requirements.txt
 ```
 
 ### 3. Run the Application
@@ -63,7 +64,7 @@ npm start
 ### Features
 - **Activity-Specific Routing**: Different route profiles for each activity type
 - **Route Caching**: 1-hour cache to reduce API calls
-- **Rate Limiting**: Smart rate limiter tracks daily API usage
+- **Rate Limiting**: In-memory counter of daily OpenRouteService calls
 - **Elevation Data**: Get elevation gain/loss for trails/mountains
 - **GPX/KML Export**: Export routes for GPS devices
 
@@ -144,12 +145,12 @@ Response from `/api/routing/plan`:
 
 ### Using AI Route Planning
 1. Open Route Planner panel
-2. Scroll to "🤖 AI Route Assistant" section
+2. Find the "🤖 AI Route Assistant" section
 3. Type your request in natural language:
    - "Plan a 15km road running route from here"
    - "Suggest a cycling route for today's weather, about 20km"
    - "Mountain bike trail with hills, 12 miles round trip"
-4. Click "✨ Plan with AI"
+4. Click "🤖 Calculate Route with AI"
 5. AI will:
    - Parse your request
    - Consider current weather conditions
@@ -157,16 +158,21 @@ Response from `/api/routing/plan`:
    - Auto-fill start/end points if applicable
    - Provide weather-specific advice
 
+### AI provider
+AI route planning uses the provider chosen by `AI_PROVIDER` in `.env` (`ollama` by default, or `openai`, `gemini`, `grok`, `anthropic`; see [.env.example](.env.example) and the README). The same provider parses the request and writes the one-line confirmation. A cloud provider receives the request text, the location and the forecast. If the provider's key or model is missing, the endpoint returns HTTP 503 naming the missing variable.
+
 ### API Endpoints
 - `POST /api/routing/ai-plan`: AI-powered route planning
-  - Request: `{ message, location, forecast }`
+  - Request: `{ message, location, forecast, context }` (`context` is optional; it carries timezone, sunrise, sunset, the 3-hourly forecast and the current route, as for chat)
   - Response: `{ parsed_request, suggested_route, ai_explanation, weather_considerations }`
+
+- `POST /api/assistant/chat`: chat. Request: `{ message, location, forecast, context }`. Response: `{ response }`
 
 ## Next Steps (Phase 4-5)
 NOTE: These features are planned for future releases. Specific timelines are yet to be determined.
 These features are planned for mobile app first before web app.
 ### Phase 4: Optimization
-- Multi-point route optimization
+- Multi-point route optimization (the `/api/routing/optimize` endpoint exists but is not used by the UI)
 - Advanced round-trip generation algorithms
 - Avoid specific areas/zones
 - Favorite routes and patterns
@@ -195,7 +201,7 @@ These features are planned for mobile app first before web app.
 ## Dependencies
 - **leaflet-routing-machine**: Route planning UI
 - **polyline**: Decode route geometries (not @mapbox/polyline)
-- **togpx/tokml**: Export to GPX/KML formats
+- GPX, KML and GeoJSON export is written in plain JavaScript (`RouteExporter.js`); no `togpx` or `tokml` package is used
 - **@turf/turf**: Geospatial operations
 - **leaflet.elevation**: Elevation profile charts (Phase 2)
 - **leaflet-editable**: Route editing (Phase 2)
@@ -210,8 +216,7 @@ Frontend (src/components/routing/)
 
 Backend (backend/services/)
 ├── routing_service.py - Main routing logic
-├── route_optimizer.py - (Phase 4) Route optimization
-└── elevation_service.py - (Phase 2) Elevation profiles
+└── ai_service.py / ai_providers.py - AI route parsing and chat (all providers)
 
 Configuration (data/)
 └── routing_config.json - Activity profiles & API config
@@ -226,5 +231,4 @@ Configuration (data/)
 
 ---
 
-**Implementation Status**: Phase 1 Complete ✅  
-**Next**: Add `.env` configuration and test routing functionality
+**Implementation Status**: Phases 1-3 complete. Phases 4-5 are planned.
