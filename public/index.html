@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RunBiX</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="./assets/RunBiX_logoX.png" height="50">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+
+    <!-- Leaflet Draw Plugin CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+
+    <!-- Leaflet Search Plugin CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-search@3.0.2/dist/leaflet-search.min.css" />
+
+    <!-- Custom Fullscreen Control CSS -->
+    <link rel="stylesheet" href="./src/components/map/CustomFullscreenControl.css" />
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- Font imports -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <img src="./assets/RunBiX_logo.png" alt="RunBiX" height="50" class="me-2">
+                    <span style="color: #ffffff;">RunBiX</span>
+                </div>
+                <!-- Burger menu icon -->
+                <div class="menu-toggle">
+                    <i class="fas fa-bars"></i>
+                </div>
+                <!-- Navigation links -->
+                <div class="nav-links">
+                    <a href="/home">Home</a>
+                    <a href="#footer">Contact</a>
+                    <a href="/login" target="_blank" class="cta-btn">Login</a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="row h-100">
+                <div class="col-md-6 left-panel">
+                    <div id="map"></div>
+                </div>
+
+                <div class="col-md-6 right-panel">
+                    <!-- Location and Weather Information (moved from below map) -->
+                    <div class="info-panels-row">
+                        <!-- Location info panel - left column -->
+                        <div class="location-info">
+                            <h3>Location Information</h3>
+                            <div class="info-columns">
+                                <div class="info-col">
+                                    <p><strong>Region:</strong> <span id="region">-</span></p>
+                                    <p><strong>Climate:</strong> <span id="climate">-</span></p>
+                                    <p><strong>Coordinates:</strong> <span id="coordinates">-</span></p>
+                                </div>
+                                <div class="info-col">
+                                    <p><strong>Visibility:</strong> <span id="visibility">-</span></p>
+                                    <p><i class="fas fa-clock"></i> <strong>Sunrise:</strong> <span id="sunrise">-</span></p>
+                                    <p><i class="fas fa-moon"></i> <strong>Sunset:</strong> <span id="sunset">-</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Embedded weather panel - right column -->
+                        <div id="embedded-weather" class="embedded-weather">
+                            <div class="placeholder">Select a location to see current weather</div>
+                        </div>
+                    </div>
+
+                    <!-- Update the panel toggle buttons section -->
+                    <div class="panel-toggle">
+                        <button id="hourly-toggle" class="panel-toggle-btn active">
+                            <i class="fas fa-clock"></i> 3-Hourly
+                        </button>
+                        <button id="forecast-toggle" class="panel-toggle-btn">
+                            <i class="fas fa-calendar-days"></i> 5-Day
+                        </button>
+                        <button id="assistant-toggle" class="panel-toggle-btn">
+                            <i class="fas fa-robot"></i> AI Chatbot
+                        </button>
+                    </div>
+
+                    <!-- Forecast Panel -->
+                    <!-- Hourly Panel with its own unit toggle -->
+                    <div id="hourly-panel" class="panel-content active">
+                        <div class="forecast-header">
+                            <h3>3-Hourly Forecast</h3>
+                            <div class="unit-toggle">
+                                <label class="switch">
+                                    <input type="checkbox" id="hourly-unit-toggle">
+                                    <span class="slider"></span>
+                                </label>
+                                <span id="hourly-unit-display">°C & km/h</span>
+                            </div>
+                        </div>
+                        <div id="hourly-container" class="hourly-container">
+                            <div class="placeholder">
+                                <p>Select a location on the map to see hourly forecast</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5-Day Forecast Panel with its own unit toggle -->
+                    <div id="forecast-panel" class="panel-content">
+                        <div class="forecast-header">
+                            <h3>5-Day Forecast</h3>
+                            <div class="unit-toggle">
+                                <label class="switch">
+                                    <input type="checkbox" id="forecast-unit-toggle">
+                                    <span class="slider"></span>
+                                </label>
+                                <span id="forecast-unit-display">°C & km/h</span>
+                            </div>
+                        </div>
+                        <div id="forecast-container" class="forecast-container">
+                            <div class="placeholder">
+                                <p>Select a location on the map to see the forecast</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Assistant Panel -->
+                    <div id="assistant-panel" class="panel-content">
+                        <div class="chat-container">
+                            <div id="chat-messages" class="chat-messages">
+                                <div class="message system-message">
+                                    Select a location to get personalized running and biking advice.
+                                </div>
+                            </div>
+                            <div class="input-container">
+                                <input type="text" id="user-input"
+                                    placeholder="Ask about running or biking conditions..." disabled>
+                                <button id="send-button" disabled>
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer - Reduced content for smaller height -->
+    <!-- Footer -->
+    <footer id="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>About RunBiX</h3>
+                    <p>RunBiX is a cutting-edge AI-powered weather forecast platform designed for runners and cyclists.
+                        RunBix provides accurate location-based and activity-specific weather predictions and tailored
+                        recommendation.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-discord"></i></a>
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#map-demo">Demo</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#testimonials">Testimonials</a></li>
+                        <li><a href="#pricing">Get Started</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Support</h3>
+                    <ul class="footer-links">
+                        <li><a href="/terms" target="_blank">Terms of Service</a></li>
+                        <li><a href="/privacy" target="_blank">Privacy Policy</a></li>
+                        <li><a href="/cookies" target="_blank">Cookie Policy</a></li>
+                        <li><a href="/disclaimer" target="_blank">Disclaimer</a></li>
+                        <li><a href="/security" target="_blank">Security</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Contact Us</h3>
+                    <ul class="footer-links">
+                        <li><i class="fas fa-envelope"></i> info@runbix.com</li>
+                        <li><i class="fas fa-phone"></i> +49 0123456789</li>
+                        <li><i class="fas fa-map-marker-alt"></i> ABC 123, XYZ, Germany</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="copyright">
+                <p class="mb-0">&copy; 2025 Crypto4see. All rights reserved. Built with <i class="fa-solid fa-heart"
+                        style="color: #289050;"></i>, Conscious, and AI</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Updated hourly card template with confidence scores -->
+    <template id="hourly-card-template">
+        <div class="hourly-card">
+            <div class="hourly-time">10:00 AM</div>
+
+            <div class="hourly-weather">
+                <img class="hourly-weather-icon" src="" alt="Weather icon">
+                <span class="hourly-desc">Partly cloudy</span>
+            </div>
+
+            <div class="hourly-temp">22°C</div>
+
+            <div class="hourly-details">
+                <div class="hourly-factor">
+                    <i class="fas fa-cloud-rain"></i>
+                    <span class="hourly-precip">10%</span>
+                </div>
+                <div class="hourly-factor">
+                    <i class="fas fa-wind"></i>
+                    <span class="hourly-wind">15 km/h</span>
+                </div>
+                <div class="hourly-factor">
+                    <i class="fas fa-tint"></i>
+                    <span class="hourly-humidity">60%</span>
+                </div>
+                <div class="hourly-factor">
+                    <i class="fas fa-sun"></i>
+                    <span class="hourly-uv">UV: 4</span>
+                </div>
+                <div class="hourly-factor">
+                    <i class="fas fa-seedling"></i>
+                    <span class="hourly-pollen">Low</span>
+                </div>
+            </div>
+
+            <div class="hourly-ratings">
+                <div class="hourly-rating running">
+                    <i class="fas fa-running"></i>
+                    <span class="hourly-rating-text">Good</span>
+                    <span class="hourly-confidence">90%</span>
+                </div>
+                <div class="hourly-rating biking">
+                    <i class="fas fa-biking"></i>
+                    <span class="hourly-rating-text">Moderate</span>
+                    <span class="hourly-confidence">55%</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 5-Day Forecast Card Template -->
+    <!-- <template id="forecast-card-template">
+        <div class="forecast-card">
+            <div class="card-header">
+                <h3 class="date">Mon, Mar 28</h3>
+                <div class="weather-info">
+                    <img class="weather-icon" src="" alt="Weather icon">
+                    <span class="weather-desc">Partly cloudy</span>
+                </div>
+            </div>
+
+            <div class="ratings">
+                <div class="rating running-rating">
+                    <div class="rating-header">
+                        <i class="fas fa-running"></i>
+                        <span class="rating-text">Good</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-bar-fill" style="width: 85%"></div>
+                    </div>
+                    <div class="confidence-text">85%</div>
+                </div>
+
+                <div class="rating biking-rating">
+                    <div class="rating-header">
+                        <i class="fas fa-biking"></i>
+                        <span class="rating-text">Moderate</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-bar-fill" style="width: 65%"></div>
+                    </div>
+                    <div class="confidence-text">65%</div>
+                </div>
+            </div>
+
+            <div class="factors">
+                <div class="factor">
+                    <i class="fas fa-temperature-high"></i>
+                    <span class="temp-value">22°C</span>
+                </div>
+                <div class="factor">
+                    <i class="fas fa-cloud-rain"></i>
+                    <span class="precip-value">20%</span>
+                </div>
+                <div class="factor">
+                    <i class="fas fa-wind"></i>
+                    <span class="wind-value">15 km/h</span>
+                </div>
+                <div class="factor">
+                    <i class="fas fa-tint"></i>
+                    <span class="humidity-value">60%</span>
+                </div>
+                <div class="factor">
+                    <i class="fas fa-sun"></i>
+                    <span class="uv-value">UV: 4</span>
+                </div>
+                <div class="factor">
+                    <i class="fas fa-seedling"></i>
+                    <span class="pollen-value">Pollen: Low</span>
+                </div>
+            </div>
+        </div>
+    </template> -->
+    <!-- Updated 5-day forecast card template to match hourly style -->
+    <template id="forecast-card-template">
+        <div class="forecast-card">
+            <div class="forecast-time">Tomorrow</div>
+
+            <div class="forecast-weather">
+                <img class="forecast-weather-icon" src="" alt="Weather icon">
+                <span class="forecast-desc">Partly cloudy</span>
+            </div>
+
+            <div class="forecast-temp">15°C - 25°C</div>
+
+            <div class="forecast-details">
+                <div class="forecast-factor">
+                    <i class="fas fa-cloud-rain"></i>
+                    <span class="forecast-precip">10%</span>
+                </div>
+                <div class="forecast-factor">
+                    <i class="fas fa-wind"></i>
+                    <span class="forecast-wind">15 km/h</span>
+                </div>
+                <div class="forecast-factor">
+                    <i class="fas fa-tint"></i>
+                    <span class="forecast-humidity">60%</span>
+                </div>
+                <div class="forecast-factor">
+                    <i class="fas fa-sun"></i>
+                    <span class="forecast-uv">6</span>
+                </div>
+                <div class="forecast-factor">
+                    <i class="fas fa-seedling"></i>
+                    <span class="forecast-pollen">Low</span>
+                </div>
+            </div>
+
+            <div class="forecast-ratings">
+                <div class="forecast-rating running">
+                    <i class="fas fa-running"></i>
+                    <span class="forecast-rating-text">Good</span>
+                    <span class="forecast-confidence">85%</span>
+                </div>
+                <div class="forecast-rating biking">
+                    <i class="fas fa-biking"></i>
+                    <span class="forecast-rating-text">Moderate</span>
+                    <span class="forecast-confidence">72%</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Current Weather Template -->
+    <template id="embedded-weather-template">
+        <div class="weather-columns">
+            <div class="weather-col weather-col-left">
+                <img class="embedded-weather-icon" src="" alt="Weather icon">
+                <div>
+                    <div class="embedded-weather-temp">--°C</div>
+                    <div class="embedded-weather-desc">--</div>
+                </div>
+            </div>
+            <div class="weather-col weather-col-right">
+                <div><i class="fas fa-tint"></i> <strong>Humidity:</strong> <span class="embedded-humidity">--</span>%</div>
+                <div><i class="fas fa-wind"></i> <strong>Wind:</strong> <span class="embedded-wind">--</span></div>
+                <div><i class="fas fa-compass"></i> <strong>Pressure:</strong> <span class="embedded-pressure">--</span> hPa</div>
+            </div>
+        </div>
+        <div class="weather-activity-row">
+            <div class="hourly-rating running">
+                <i class="fas fa-running"></i>
+                <span class="hourly-rating-text">--</span>
+                <span class="hourly-confidence embedded-running-score">--</span>
+            </div>
+            <div class="hourly-rating biking">
+                <i class="fas fa-biking"></i>
+                <span class="hourly-rating-text">--</span>
+                <span class="hourly-confidence embedded-biking-score">--</span>
+            </div>
+        </div>
+    </template>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+    <!-- Leaflet Draw Plugin -->
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+    <!-- Leaflet Search Plugin -->
+    <script src="https://unpkg.com/leaflet-search@3.0.2/dist/leaflet-search.min.js"></script>
+
+    <!-- Custom Fullscreen Control JS -->
+    <script src="./src/components/map/CustomFullscreenControl.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const menuToggle = document.querySelector('.menu-toggle');
+            const navLinks = document.querySelector('.nav-links');
+
+            if (menuToggle && navLinks) {
+                menuToggle.addEventListener('click', function() {
+                    navLinks.classList.toggle('active');
+                });
+            }
+        });
+    </script>
+
+</body>
+
+</html>

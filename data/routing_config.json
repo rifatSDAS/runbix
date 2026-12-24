@@ -1,0 +1,66 @@
+{
+  "profiles": {
+    "road_running": {
+      "api_profile": "foot-walking",
+      "display_name": "Road Running",
+      "surface_types": ["paved", "asphalt", "concrete"],
+      "avoid": ["steps"],
+      "max_slope": 15,
+      "preferred_slope": 5,
+      "speed_kmh": 10,
+      "color": "#3498db"
+    },
+    "trail_running": {
+      "api_profile": "foot-hiking",
+      "display_name": "Trail Running",
+      "surface_types": ["unpaved", "trail", "path", "gravel"],
+      "avoid": [],
+      "max_slope": 25,
+      "preferred_slope": 8,
+      "speed_kmh": 8,
+      "elevation_gain_preference": "moderate",
+      "color": "#27ae60"
+    },
+    "road_biking": {
+      "api_profile": "cycling-road",
+      "display_name": "Road Biking",
+      "surface_types": ["paved", "asphalt"],
+      "avoid": ["steps"],
+      "max_slope": 12,
+      "speed_kmh": 25,
+      "color": "#e74c3c"
+    },
+    "mountain_biking": {
+      "api_profile": "cycling-mountain",
+      "display_name": "Mountain Biking",
+      "surface_types": ["unpaved", "trail", "gravel", "singletrack"],
+      "avoid": [],
+      "max_slope": 30,
+      "speed_kmh": 15,
+      "elevation_gain_preference": "high",
+      "color": "#f39c12"
+    },
+    "gravel_biking": {
+      "api_profile": "cycling-regular",
+      "display_name": "Gravel Biking",
+      "surface_types": ["gravel", "unpaved", "paved"],
+      "avoid": [],
+      "max_slope": 15,
+      "speed_kmh": 20,
+      "color": "#9b59b6"
+    }
+  },
+  "constraints": {
+    "min_distance_km": 1,
+    "max_distance_km": 100,
+    "max_elevation_gain_m": 3000,
+    "max_waypoints": 25
+  },
+  "api_config": {
+    "openrouteservice": {
+      "base_url": "https://api.openrouteservice.org",
+      "daily_limit": 2000,
+      "timeout": 30
+    }
+  }
+}

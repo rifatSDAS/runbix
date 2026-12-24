@@ -1,0 +1,110 @@
+{
+    "Equatorial": {
+        "temperature": {
+        "good": [18, 27],
+        "moderate": [27, 32],
+        "bad": [-100, 18, 32, 100]
+        },
+        "precipitation": {
+        "good": 20,
+        "moderate": 50,
+        "bad": 100
+        },
+        "wind_speed": {
+        "good": 16,
+        "moderate": 24,
+        "bad": 100
+        },
+        "humidity": {
+        "good": [40, 60],
+        "moderate": [60, 80],
+        "bad": [0, 40, 80, 100]
+        },
+        "uv_index": {
+        "good": 5,
+        "moderate": 8,
+        "bad": 15
+        },
+        "pollen": {
+        "good": 50,
+        "moderate": 100,
+        "bad": 1000
+        },
+        "best_conditions": {
+        "time": "Early morning (5-9 AM) or evening (5-7 PM)",
+        "notes": "Hydration and UV protection are critical"
+        }
+    },
+    "Mid-Latitude": {
+        "temperature": {
+        "good": [10, 22],
+        "moderate": [2, 10, 22, 29],
+        "bad": [-100, 2, 29, 100]
+        },
+        "precipitation": {
+        "good": 20,
+        "moderate": 50,
+        "bad": 100
+        },
+        "wind_speed": {
+        "good": 16,
+        "moderate": 24,
+        "bad": 100
+        },
+        "humidity": {
+        "good": [30, 60],
+        "moderate": [60, 80],
+        "bad": [0, 30, 80, 100]
+        },
+        "uv_index": {
+        "good": 3,
+        "moderate": 6,
+        "bad": 15
+        },
+        "pollen": {
+        "good": 50,
+        "moderate": 150,
+        "bad": 1000
+        },
+        "best_conditions": {
+        "time": "Spring and fall offer the best conditions",
+        "notes": "Winters are often too cold for biking but good for layered running. Summers require hydration & UV protection."
+        }
+    },
+    "Polar": {
+        "temperature": {
+        "good": [10, 16],
+        "moderate": [2, 10],
+        "bad": [-100, 2, 16, 100]
+        },
+        "precipitation": {
+        "good": 20,
+        "moderate": 40,
+        "bad": 100
+        },
+        "wind_speed": {
+        "good": 16,
+        "moderate": 32,
+        "bad": 100
+        },
+        "humidity": {
+        "good": [40, 60],
+        "moderate": [20, 40],
+        "bad": [0, 20, 60, 100]
+        },
+        "uv_index": {
+        "good": 3,
+        "moderate": 6,
+        "bad": 15
+        },
+        "pollen": {
+        "good": 20,
+        "moderate": 50,
+        "bad": 1000
+        },
+        "best_conditions": {
+        "time": "Summer (June-August in the North, December-February in the South)",
+        "notes": "Winter requires special gear. Wind chill and icy roads are major hazards."
+        }
+    }
+}

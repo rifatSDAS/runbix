@@ -1,0 +1,2362 @@
+:root {
+    --primary: #175f26;
+    --primary-dark: #0b341d;
+    --primary-light: #289050;
+    --secondary: #2e7d52;
+    --accent: #004d40;
+    --good: #2ecc71;
+    --moderate: #f39c12;
+    --bad: #e74c3c;
+    --light: #f5f5f5;
+    --dark: #212121;
+    --gray: #757575;
+    --gray-light: #e0e0e0;
+    --card-bg: rgb(232, 232, 232);
+    --border: #ddd;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    color: #333;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden; /* Allow vertical scrolling but prevent horizontal */
+    overflow-y: auto;
+    font-family: 'Poppins', sans-serif;
+}
+
+.main-content {
+    flex: 1;
+    overflow: hidden; /* Prevent scrolling in main content */
+}
+
+header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 1rem 0;
+    width: 100%;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+}
+
+.logo i {
+    margin-right: 8px;
+    font-size: 1.8rem;
+}
+
+.nav-links {
+    display: flex;
+    gap: 2rem;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    opacity: 0.8;
+}
+
+.nav-links a:hover {
+    opacity: 1;
+}
+
+.nav-links .cta-btn {
+    background-color: white;
+    color: var(--primary);
+    padding: 0.5rem 1.25rem;
+    border-radius: 50px;
+    font-weight: 600;
+    opacity: 1;
+}
+
+.nav-links .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.menu-toggle {
+    display: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.unit-toggle {
+    display: flex;
+    align-items: center;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 24px;
+    margin-right: 10px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked+.slider {
+    background-color: var(--primary-light);
+}
+
+input:checked+.slider:before {
+    transform: translateX(16px);
+}
+
+.container-fluid {
+    height: calc(100vh - 130px); /* Adjusted for navbar and footer height */
+    overflow: hidden; /* Prevent container scrolling */
+}
+
+.left-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* Ensure the right panel doesn't overflow */
+.right-panel {
+    padding: 0;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    background-color: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0; /* Allow shrinking */
+}
+
+#map {
+    flex: 1; /* Full height for map */
+    min-height: 400px;
+    height: 100%;
+}
+
+.info-panels-row {
+    display: flex;
+    flex-direction: row;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+    flex-shrink: 0; /* Don't shrink */
+}
+
+.location-info {
+    padding: 10px 15px;
+    background-color: #ffffff;
+    flex: 1;
+    border-right: 1px solid var(--border);
+}
+
+.location-info h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.1rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.info-columns {
+    display: flex;
+    gap: 15px;
+}
+
+.info-col {
+    flex: 1;
+}
+
+.location-info p {
+    margin: 3px 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+/* Style for the embedded current weather in location info */
+.embedded-weather {
+    padding: 10px 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: #ffffff;
+}
+
+/* 2-column layout for weather */
+.weather-columns {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.weather-col {
+    flex: 1;
+}
+
+.weather-col-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.weather-col-right div {
+    margin: 3px 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.embedded-weather-icon {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+}
+
+.embedded-weather-temp {
+    font-size: 1.4em;
+    font-weight: bold;
+}
+
+.embedded-weather-desc {
+    font-size: 0.9em;
+}
+
+.embedded-weather-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+/* Add a title to the embedded weather panel */
+.embedded-weather::before {
+    content: "Current Weather";
+    display: block;
+    font-size: 1.1rem;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 15px;
+}
+
+.sun-times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.sun-time {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Activity recommendation row in current weather card */
+.weather-activity-row {
+    display: flex;
+    gap: 20px;
+    margin-top: 10px;
+    justify-content: center;
+}
+
+.sun-time i.fa-sun {
+    color: #FFB52E;
+}
+
+.sun-time i.fa-moon {
+    color: #6b46c1;
+}
+
+.panel-toggle {
+    display: flex;
+    margin: 0 10px 10px 10px;
+    background-color: var(--light);
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 45px; /* Ensure minimum height */
+    flex-shrink: 0; /* Prevent shrinking */
+}
+
+.panel-toggle-btn {
+    flex: 1;
+    background-color: transparent;
+    border: none;
+    padding: 12px 8px; /* Increased padding for better visibility */
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    font-size: 0.95rem; /* Explicit font size */
+    white-space: nowrap; /* Prevent text wrapping */
+    min-width: 0; /* Allow flex shrinking if needed */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px; /* Space between icon and text */
+}
+
+.panel-toggle-btn.active {
+    background-color: var(--accent);
+    color: white;
+}
+
+.panel-toggle-btn:hover:not(.active) {
+    background-color: #ddd;
+}
+
+.panel-content {
+    display: none;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 0 10px;
+}
+
+.panel-content.active {
+    display: flex;
+}
+
+/* Legend styles */
+.legend {
+    padding: 6px 8px;
+    background: white;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    border-radius: 5px;
+    line-height: 1.5;
+    max-width: 250px;
+}
+
+.legend-item {
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.legend-item:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.legend h4 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.legend h5 {
+    margin: 0 0 5px 0;
+    font-size: 12px;
+    font-weight: bold;
+    color: #333;
+}
+
+.legend i {
+    width: 18px;
+    height: 18px;
+    float: left;
+    margin-right: 8px;
+    opacity: 0.7;
+}
+
+/* .legend .gradient {
+    width: 100%;
+    height: 20px;
+    margin-bottom: 8px;
+    background: linear-gradient(to right, var(--gradient-colors));
+} */
+
+.legend .gradient {
+    width: 100%;
+    height: 15px;
+    margin-bottom: 5px;
+    border-radius: 2px; /* Add slight rounding */
+    background-clip: padding-box; /* Prevent background bleeding into border */
+}
+
+.legend .labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+/* Style for layer control headings */
+.leaflet-control-layers-list > div:first-child {
+    background-color: rgba(240, 240, 240, 0.9);
+    margin: -8px -10px 8px -10px;
+    padding: 8px 10px 5px 10px;
+    border-radius: 4px 4px 0 0;
+}
+
+/* Forecast styles */
+/* 5-day forecast cards to exactly match hourly card style */
+.forecast-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.forecast-header h2 {
+    margin: 0;
+    font-size: 1.4em; /* Slightly smaller heading */
+}
+
+.forecast-container {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow-y: auto;
+    max-height: calc(100vh - 200px);
+    scrollbar-width: thin;
+    gap: 8px;
+    padding: 0;
+}
+
+.forecast-card {
+    background-color: var(--card-bg);
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    padding: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+/* Date/Time styling - match hourly */
+.forecast-card .card-header h3.date,
+.forecast-card .forecast-time {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: var(--primary-dark);
+}
+
+/* Weather section styling - match hourly */
+.forecast-card .weather-info,
+.forecast-card .forecast-weather {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: center;
+}
+
+.forecast-card .weather-icon,
+.forecast-card .forecast-weather-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.forecast-card .weather-desc,
+.forecast-card .forecast-desc {
+    font-size: 0.9em;
+}
+
+/* Temperature styling - match hourly */
+.forecast-card .temp-value,
+.forecast-card .temp-range,
+.forecast-card .forecast-temp {
+    font-size: 1.4em;
+    font-weight: bold;
+    color: var(--primary);
+    justify-self: end;
+}
+
+/* Factors section - exactly like hourly */
+.forecast-card .factors,
+.forecast-card .forecast-details {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    border-top: 1px solid var(--gray-light);
+    border-bottom: 1px solid var(--gray-light);
+    flex-wrap: nowrap;
+}
+
+.forecast-card .factor,
+.forecast-card .forecast-factor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.9em;
+    flex: 1;
+    min-width: 0;
+}
+
+.forecast-card .factor i,
+.forecast-card .forecast-factor i {
+    color: var(--primary);
+    width: 12px;
+    font-size: 1rem;
+    margin-bottom: 1px;
+}
+
+.forecast-card .factor span,
+.forecast-card .forecast-factor span {
+    text-align: center;
+    font-size: 0.9em;
+    line-height: 1.2;
+    word-break: break-word;
+    font-weight: 500;
+}
+
+/* Ratings section - exactly like hourly */
+.forecast-card .ratings,
+.forecast-card .forecast-ratings {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 5px;
+}
+
+.forecast-card .rating,
+.forecast-card .forecast-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+.forecast-card .rating.running,
+.forecast-card .forecast-rating.running {
+    background-color: rgba(46, 204, 113, 0.15);
+}
+
+.forecast-card .rating.biking,
+.forecast-card .forecast-rating.biking {
+    background-color: rgba(52, 152, 219, 0.15);
+}
+
+.forecast-card .rating-text,
+.forecast-card .forecast-rating-text {
+    font-weight: 600;
+}
+
+.forecast-card .rating-text.good,
+.forecast-card .forecast-rating-text.good {
+    color: var(--good);
+}
+
+.forecast-card .rating-text.moderate,
+.forecast-card .forecast-rating-text.moderate {
+    color: var(--moderate);
+}
+
+.forecast-card .rating-text.bad,
+.forecast-card .forecast-rating-text.bad {
+    color: var(--bad);
+}
+
+.forecast-card .confidence-text,
+.forecast-card .forecast-confidence {
+    font-weight: 600;
+    margin-left: 5px;
+    color: var(--gray);
+}
+
+/* For 17-inch screens and larger - match hourly responsive behavior */
+@media (min-width: 1440px) and (max-width: 1920px) {
+    .forecast-card .factors,
+    .forecast-card .forecast-details {
+        gap: 2px;
+        padding: 8px 0;
+    }
+    
+    .forecast-card .factor,
+    .forecast-card .forecast-factor {
+        font-size: 0.8em;
+    }
+
+    .forecast-card .factor i,
+    .forecast-card .forecast-factor i {
+        font-size: 0.95em;
+        width: 13px;
+    }
+    
+    .forecast-card .factor span,
+    .forecast-card .forecast-factor span {
+        font-size: 0.85em;
+    }
+}
+
+/* For tablet screens - match hourly responsive behavior */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .forecast-card .factor i,
+    .forecast-card .forecast-factor i {
+        font-size: 1rem;
+        width: 14px;
+    }
+    
+    .forecast-card .factor span,
+    .forecast-card .forecast-factor span {
+        font-size: 0.9em;
+    }
+}
+
+/* For mobile screens - match hourly responsive behavior */
+@media (max-width: 768px) {
+    .forecast-card .factors,
+    .forecast-card .forecast-details {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 6px;
+    }
+    
+    .forecast-card .factor,
+    .forecast-card .forecast-factor {
+        font-size: 0.85em;
+    }
+    
+    .forecast-card .factor i,
+    .forecast-card .forecast-factor i {
+        font-size: 1rem;
+        width: 14px;
+    }
+    
+    .forecast-card .factor span,
+    .forecast-card .forecast-factor span {
+        font-size: 0.85em;
+    }
+    
+    .forecast-card .factor:nth-child(5),
+    .forecast-card .forecast-factor:nth-child(5) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}
+
+/* For very small mobile screens - match hourly responsive behavior */
+@media (max-width: 480px) {
+    .forecast-card .factors,
+    .forecast-card .forecast-details {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 5px;
+    }
+    
+    .forecast-card .factor,
+    .forecast-card .forecast-factor {
+        font-size: 0.8em;
+    }
+    
+    .forecast-card .factor i,
+    .forecast-card .forecast-factor i {
+        font-size: 0.9em;
+        width: 12px;
+    }
+    
+    .forecast-card .factor span,
+    .forecast-card .forecast-factor span {
+        font-size: 0.8em;
+    }
+    
+    .forecast-card .factor:nth-child(5),
+    .forecast-card .forecast-factor:nth-child(5) {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+}
+
+/* Hourly Forecast Styles */
+.hourly-container {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow-y: auto;
+    max-height: calc(100vh - 200px);
+    scrollbar-width: thin;
+    gap: 8px;
+    padding: 0;
+}
+
+.hourly-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.hourly-container::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 6px;
+}
+
+.hourly-card {
+    background-color: var(--card-bg);
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    padding: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.hourly-details {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    padding: 5px 0;
+    border-top: 1px solid rgba(0,0,0,0.1);
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.hourly-time {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: var(--primary-dark);
+}
+
+.hourly-weather {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: center;
+}
+
+.hourly-weather-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.hourly-desc {
+    font-size: 0.9em;
+}
+
+.hourly-temp {
+    font-size: 1.4em;
+    font-weight: bold;
+    color: var(--primary);
+    justify-self: end;
+}
+
+.hourly-factor {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.9em;
+}
+
+.hourly-ratings {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 5px;
+}
+
+.hourly-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+.hourly-rating.running {
+    background-color: rgba(46, 204, 113, 0.15);
+}
+
+.hourly-rating.biking {
+    background-color: rgba(52, 152, 219, 0.15);
+}
+
+.hourly-rating-text {
+    font-weight: 600;
+}
+
+.hourly-rating-text.good {
+    color: var(--good);
+}
+
+.hourly-rating-text.moderate {
+    color: var(--moderate);
+}
+
+.hourly-rating-text.bad {
+    color: var(--bad);
+}
+
+.hourly-confidence {
+    font-weight: 600;
+    margin-left: 5px;
+    color: var(--gray);
+}
+
+/* Update hourly details to display all factors in a single row */
+.hourly-card .hourly-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    border-top: 1px solid var(--gray-light);
+    border-bottom: 1px solid var(--gray-light);
+    flex-wrap: nowrap;
+}
+
+.hourly-card .hourly-factor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.9em;
+    flex: 1;
+    min-width: 0;
+}
+
+.hourly-card .hourly-factor i {
+    color: var(--primary);
+    width: 12px;
+    font-size: 1rem;
+    margin-bottom: 1px;
+}
+
+.hourly-card .hourly-factor span {
+    text-align: center;
+    font-size: 0.9em;
+    line-height: 1.2;
+    word-break: break-word;
+    font-weight: 500;
+}
+
+/* Remove the special positioning for the 5th item */
+.hourly-card .hourly-factor:nth-child(5) {
+    grid-column: unset;
+    justify-self: unset;
+}
+
+/* For 17-inch screens and larger - more compact */
+@media (min-width: 1440px) and (max-width: 1920px) {
+    .hourly-card .hourly-details {
+        gap: 2px;
+        padding: 8px 0;
+    }
+    
+    .hourly-card .hourly-factor {
+        font-size: 0.8em;
+    }
+
+    .hourly-card .hourly-factor i {
+        font-size: 0.95em;
+        width: 13px;
+    }
+    
+    .hourly-card .hourly-factor span {
+        font-size: 0.85em;
+    }
+}
+
+/* For tablet screens - maintain good readability */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .hourly-card .hourly-factor i {
+        font-size: 1rem;
+        width: 14px;
+    }
+    
+    .hourly-card .hourly-factor span {
+        font-size: 0.9em;
+    }
+}
+
+/* For mobile screens - stack factors vertically if needed */
+@media (max-width: 768px) {
+    .hourly-card .hourly-details {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 6px; /* Increased gap for mobile */
+    }
+    
+    .hourly-card .hourly-factor {
+        font-size: 0.85em; /* Maintain readability on mobile */
+    }
+    
+    .hourly-card .hourly-factor i {
+        font-size: 1rem;
+        width: 14px;
+    }
+    
+    .hourly-card .hourly-factor span {
+        font-size: 0.85em;
+    }
+    
+    .hourly-card .hourly-factor:nth-child(5) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}
+
+/* For very small mobile screens */
+@media (max-width: 480px) {
+    .hourly-card .hourly-details {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 5px;
+    }
+    
+    .hourly-card .hourly-factor {
+        font-size: 0.8em;
+    }
+    
+    .hourly-card .hourly-factor i {
+        font-size: 0.9em;
+        width: 12px;
+    }
+    
+    .hourly-card .hourly-factor span {
+        font-size: 0.8em;
+    }
+    
+    .hourly-card .hourly-factor:nth-child(5) {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+}
+
+.placeholder {
+    text-align: center;
+    padding: 40px;
+    color: #888;
+}
+
+.loading {
+    text-align: center;
+    padding: 40px;
+}
+
+.spinner {
+    animation: spin 1s linear infinite;
+    display: inline-block;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* AI Assistant styles */
+/* Fix chat container to not affect header */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0; /* Important: allows proper flexbox behavior */
+}
+
+.chat-messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 10px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 200px; /* Minimum height to prevent collapse */
+    max-height: calc(100vh - 300px); /* Maximum height to prevent overflow */
+}
+
+/* .message {
+    padding: 10px;
+    border-radius: 8px;
+    max-width: 85%;
+} */
+.message {
+    position: relative;
+    padding: 10px;
+    border-radius: 8px;
+    max-width: 85%;
+    word-wrap: break-word;
+    line-height: 1.4;
+}
+
+.message:hover .message-actions {
+    opacity: 1;
+}
+
+.message-actions {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.edit-btn {
+    background: rgba(0, 0, 0, 0.1);
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 0.8em;
+    color: inherit;
+}
+
+.edit-btn:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.message-edit-form {
+    display: none;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.message-edit-form.active {
+    display: block;
+}
+
+.message-edit-input {
+    width: 100%;
+    min-height: 60px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.message-edit-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.message-edit-actions button {
+    padding: 4px 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+
+.save-edit-btn {
+    background-color: var(--primary);
+    color: white;
+}
+
+.cancel-edit-btn {
+    background-color: var(--gray-light);
+    color: var(--dark);
+}
+
+.system-message {
+    background-color: #e3e3e3;
+    align-self: center;
+    width: 100%;
+    text-align: center;
+    font-style: italic;
+    color: #666;
+}
+
+.user-message {
+    background-color: var(--accent);
+    color: white;
+    align-self: flex-end;
+}
+
+/* .assistant-message {
+    background-color: white;
+    border: 1px solid var(--border);
+    align-self: flex-start;
+} */
+/* AI response formatting */
+.assistant-message {
+    background-color: white;
+    border: 1px solid var(--border);
+    align-self: flex-start;
+    white-space: pre-wrap; /* Preserve line breaks and formatting */
+}
+
+.assistant-message p {
+    margin: 0 0 8px 0;
+}
+
+.assistant-message p:last-child {
+    margin-bottom: 0;
+}
+
+.assistant-message ul, .assistant-message ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.assistant-message li {
+    margin-bottom: 4px;
+}
+
+.assistant-message strong {
+    font-weight: 600;
+}
+
+.assistant-message em {
+    font-style: italic;
+}
+
+.input-container {
+    display: flex;
+    gap: 10px;
+}
+
+.input-container input {
+    flex-grow: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.input-container button {
+    padding: 10px 15px;
+    background-color: var(--secondary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.input-container button:hover {
+    background-color: var(--primary-light);
+}
+
+/* Current weather info at top */
+.current-weather {
+    padding: 10px;
+    background-color: var(--light);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.current-weather-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.current-weather-temp {
+    font-size: 1.8em;
+    font-weight: bold;
+}
+
+.current-weather-desc {
+    font-size: 1.2em;
+}
+
+.current-weather-icon {
+    width: 60px;
+    height: 60px;
+}
+
+.current-weather-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.9em;
+}
+
+/* Footer */
+footer {
+    background-color: var(--dark);
+    color: white;
+    padding: 4rem 0 1rem;
+}
+
+.footer-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr; /* First column twice as wide */
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.footer-column h3 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+    color: white;
+    font-weight: 600;
+}
+
+.footer-column p {
+    margin-bottom: 1rem;
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.5;
+    font-size: 0.9rem;
+}
+
+.footer-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.footer-links li {
+    margin-bottom: 0.5rem;
+}
+
+.footer-links a {
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.footer-links a:hover {
+    color: white;
+}
+
+.social-links {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 1rem;
+}
+
+.social-links a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.social-links a:hover {
+    background-color: var(--primary);
+    transform: translateY(-2px);
+}
+
+.copyright {
+    text-align: center;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 1024px) {
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background-color: var(--primary);
+        flex-direction: column;
+        padding: 1rem;
+        gap: 1rem;
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1001; /* Higher z-index to ensure it's above other content */
+    }
+
+    .nav-links.active {
+        display: flex;
+    }
+
+    header {
+        position: relative; /* To contain the dropdown menu */
+        z-index: 1002; /* Higher than other elements */
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    /* Add these new styles */
+    .container-fluid {
+        height: auto; /* Remove fixed height */
+        overflow: visible; /* Allow scrolling */
+    }
+
+    .row.h-100 {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .col-md-6 {
+        width: 100%;
+        margin-bottom: 20px;
+    }
+
+    .left-panel, .right-panel {
+        height: auto;
+        min-height: 400px; /* Set a reasonable minimum height */
+    }
+
+    .panel-content {
+        min-height: 400px; /* Ensure panels have enough height */
+    }
+
+    #map {
+        min-height: 500px;
+    }
+
+    .info-panels-row {
+        flex-direction: column; /* Stack info panels on mobile */
+    }
+
+    .location-info, .embedded-weather {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .main-content {
+        overflow: visible; /* Allow content to scroll */
+    }
+
+    body {
+        overflow-y: auto; /* Enable scrolling */
+    }
+
+    /* Make chat area more efficient */
+    .chat-messages {
+        padding: 6px;
+        gap: 4px;
+    }
+
+    .message {
+        padding: 6px;
+        font-size: 0.7em;
+    }
+
+    .input-container {
+        display: flex;
+        gap: 8px;
+    }
+
+    .input-container input {
+        flex-grow: 1;
+        padding: 8px;
+        border: 1.2px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.7em;
+    }
+
+    .input-container button {
+        padding: 10px 15px;
+        background-color: var(--secondary);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .input-container button:hover {
+        background-color: var(--primary-light);
+    }
+
+    /* Make embedded weather more compact */
+    .embedded-weather-temp {
+        font-size: 1em;
+    }
+
+    .embedded-weather-desc {
+        font-size: 1em;
+    }
+
+    .embedded-weather::before {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .embedded-weather-details {
+        font-size: 0.8em;
+    }
+
+    /* Location info more compact */
+    .location-info h3 {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .location-info p {
+        margin: 2px 0;
+        font-size: 0.8em;
+    }
+
+    /* Panel toggle buttons smaller */
+    .panel-toggle-btn {
+        padding: 6px 0;
+        font-size: 1em;
+    }
+
+    .footer-content {
+        gap: 1rem;
+    }
+}
+
+/* Tablet in portrait orientation */
+@media (max-width: 1024px) and (orientation: portrait) {
+    .info-panels-row {
+        flex-direction: column; /* Stack in portrait */
+    }
+    
+    .location-info, .embedded-weather {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+}
+
+/* Responsive footer adjustments */
+@media (max-width: 992px) {
+    .footer-content {
+        grid-template-columns: 1fr 1fr; /* Two columns on tablets */
+        gap: 1.5rem;
+    }
+    
+    .footer-column h3 {
+        font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .footer-content {
+        grid-template-columns: 1fr; /* Single column on mobile */
+        gap: 1.5rem;
+        text-align: center;
+    }
+    
+    .social-links {
+        justify-content: center;
+    }
+    
+    footer {
+        padding: 2rem 0 1rem;
+    }
+    
+    .footer-column h3 {
+        font-size: 1rem;
+    }
+    
+    .footer-column p,
+    .footer-links a {
+        font-size: 0.85rem;
+    }
+}
+
+/* Large screen specific adjustments */
+@media (min-width: 1025px) {
+    .panel-toggle-btn {
+        padding: 15px 12px; /* More generous padding on large screens */
+        font-size: 1rem;
+    }
+    
+    .right-panel {
+        min-width: 400px; /* Ensure minimum width on large screens */
+    }
+}
+
+/* Keep the existing right panel styles intact */
+.right-panel {
+    padding: 10px;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    background-color: #ffffff;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ========================== ROUTING PANEL STYLES ========================== */
+
+.routing-panel {
+    position: absolute;
+    top: 80px;
+    left: 20px;
+    width: 450px;
+    max-height: calc(100vh - 100px);
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    overflow: hidden;
+    display: none; /* Hidden by default */
+}
+
+.routing-header {
+    background: var(--accent);
+    color: white;
+    padding: 12px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.routing-header h4 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.routing-header .close-btn {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.routing-header .close-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+.routing-body {
+    padding: 15px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.routing-body .form-group {
+    margin-bottom: 15px;
+}
+
+.routing-body label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+    color: var(--dark);
+}
+
+.routing-body .form-control {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--gray-light);
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.routing-body .input-group {
+    display: flex;
+    gap: 5px;
+}
+
+.routing-body .input-group .form-control {
+    flex: 1;
+}
+
+.routing-body .btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+/* Calculate Route button - Light Blue */
+.routing-body .btn-calculate {
+    background: #5dade2;
+    color: white;
+}
+
+.routing-body .btn-calculate:hover {
+    background: #3498db;
+}
+
+/* AI Route Planning Styles */
+.ai-route-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e0e0e0;
+}
+
+.section-divider {
+    text-align: center;
+    position: relative;
+    margin: 1rem 0;
+}
+
+.section-divider span {
+    background: white;
+    padding: 0 10px;
+    color: #95a5a6;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.section-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #e0e0e0;
+    z-index: -1;
+}
+
+.ai-input-group {
+    margin-top: 0.5rem;
+}
+
+.ai-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 60px;
+    transition: border-color 0.2s;
+}
+
+.ai-input:focus {
+    outline: none;
+    border-color: #9b59b6;
+}
+
+.ai-input::placeholder {
+    color: #95a5a6;
+}
+
+.btn-ai {
+    background: #5dade2;
+    color: white;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.btn-ai:hover {
+    background: #3498db;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(93, 173, 226, 0.3);
+}
+
+.btn-ai:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.ai-response {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #5dade2;
+}
+
+.ai-loading {
+    text-align: center;
+    padding: 1rem;
+    color: #7f8c8d;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.ai-error {
+    padding: 1rem;
+    background: #ffe6e6;
+    color: #c0392b;
+    border-radius: 6px;
+    border-left: 4px solid #e74c3c;
+}
+
+.ai-response-content {
+    font-size: 0.9rem;
+}
+
+.ai-explanation {
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: white;
+    border-radius: 6px;
+    border-left: 3px solid #9b59b6;
+}
+
+.ai-explanation strong {
+    color: #9b59b6;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.ai-explanation p {
+    margin: 0;
+    line-height: 1.5;
+    color: #2c3e50;
+}
+
+.ai-parsed-params {
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: white;
+    border-radius: 6px;
+}
+
+.ai-parsed-params strong {
+    color: #3498db;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.ai-parsed-params ul {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+    list-style: none;
+}
+
+.ai-parsed-params li {
+    padding: 0.25rem 0;
+    color: #34495e;
+}
+
+.ai-parsed-params li strong {
+    display: inline;
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.ai-weather-info {
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: #e8f4f8;
+    border-radius: 6px;
+}
+
+.ai-weather-info strong {
+    color: #16a085;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.ai-weather-info ul {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+    list-style: none;
+}
+
+.ai-weather-info li {
+    padding: 0.25rem 0;
+    color: #2c3e50;
+}
+
+.ai-weather-info li strong {
+    display: inline;
+    color: #16a085;
+}
+
+.ai-weather-info li ul {
+    margin-top: 0.25rem;
+    padding-left: 1rem;
+}
+
+.ai-weather-info li ul li {
+    font-size: 0.85rem;
+    color: #555;
+}
+
+.ai-route-status {
+    padding: 0.75rem;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 500;
+}
+
+.ai-route-status.success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.ai-route-status.error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.ai-route-status.info {
+    background: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+.ai-hint {
+    margin-top: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.ai-explanation-brief {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem;
+    background: #e8f5e9;
+    color: #2e7d32;
+    border-left: 3px solid #4caf50;
+    border-radius: 3px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Elevation button - Light Blue */
+.routing-body .btn-elevation {
+    background: #5dade2;
+    color: white;
+}
+
+.routing-body .btn-elevation:hover {
+    background: #3498db;
+}
+
+/* Pick on Map and Add Waypoint buttons - Light Green */
+.routing-body .btn-pick {
+    background: #52c787;
+    color: white;
+}
+
+.routing-body .btn-pick:hover {
+    background: #2ecc71;
+}
+
+.routing-body .btn-add {
+    background: #52c787;
+    color: white;
+}
+
+.routing-body .btn-add:hover {
+    background: #2ecc71;
+}
+
+/* Edit Route button - Light Green */
+.routing-body .btn-edit {
+    background: #52c787;
+    color: white;
+}
+
+.routing-body .btn-edit:hover {
+    background: #2ecc71;
+}
+
+/* Export buttons - Light Grey */
+.routing-body .btn-export {
+    background: #95a5a6;
+    color: white;
+}
+
+.routing-body .btn-export:hover {
+    background: #7f8c8d;
+}
+
+/* Save Route button - Warning (keep yellow) */
+.routing-body .btn-warning {
+    background: #f39c12;
+    color: white;
+}
+
+.routing-body .btn-warning:hover {
+    background: #e67e22;
+}
+
+/* Save Edit button - Success (keep green) */
+.routing-body .btn-success {
+    background: var(--good);
+    color: white;
+}
+
+.routing-body .btn-success:hover {
+    background: #27ae60;
+}
+
+.routing-body .btn-danger {
+    background: var(--bad);
+    color: white;
+}
+
+.routing-body .btn-danger:hover {
+    background: #c0392b;
+}
+
+.routing-body .btn-block {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.routing-body .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+}
+
+/* Waypoints */
+.waypoint-item {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 8px;
+    align-items: center;
+}
+
+.waypoint-item .waypoint-input {
+    flex: 1;
+}
+
+#waypoints-list {
+    margin-bottom: 10px;
+}
+
+/* Route Info */
+.route-info {
+    margin-top: 20px;
+    padding: 15px;
+    background: var(--light);
+    border-radius: 6px;
+    border: 1px solid var(--gray-light);
+}
+
+.route-info h5 {
+    margin: 0 0 10px 0;
+    font-size: 1rem;
+    color: var(--primary);
+}
+
+.route-info p {
+    margin: 5px 0;
+    font-size: 0.9rem;
+}
+
+.route-info .text-muted {
+    color: var(--gray);
+}
+
+.route-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.route-actions .btn {
+    flex: 1;
+}
+
+/* Route markers */
+.route-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+/* Routing toggle button - uses Leaflet's default control style */
+.leaflet-control-layers-toggle.active {
+    background-color: #f0f0f0;
+}
+
+/* ========================== ELEVATION PROFILE STYLES ========================== */
+
+.elevation-profile-container {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    padding: 15px;
+    z-index: 999;
+    display: none;
+}
+
+.elevation-profile-container.visible {
+    display: block;
+}
+
+.elevation-chart-fallback {
+    background: white;
+}
+
+#elevation-canvas {
+    border: 1px solid var(--gray-light);
+    border-radius: 4px;
+    display: block;
+}
+
+.elevation-stats {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--gray-light);
+}
+
+.elevation-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--gray);
+    font-weight: 500;
+}
+
+.stat-value {
+    font-size: 1rem;
+    color: var(--dark);
+    font-weight: 600;
+}
+
+/* Editable route markers */
+.waypoint-marker-editable {
+    background: transparent !important;
+    border: none !important;
+    cursor: move;
+}
+
+/* Route instructions panel */
+.route-instructions {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--light);
+    border-radius: 4px;
+}
+
+.instruction-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.instruction-item:last-child {
+    border-bottom: none;
+}
+
+.instruction-icon {
+    font-size: 1.2rem;
+    min-width: 30px;
+}
+
+.instruction-text {
+    flex: 1;
+    font-size: 0.85rem;
+}
+
+.instruction-distance {
+    font-size: 0.8rem;
+    color: var(--gray);
+    white-space: nowrap;
+}
+
+/* Saved routes */
+.saved-routes-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 8px;
+    background: var(--light);
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+
+.saved-routes-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.saved-route-item {
+    padding: 10px;
+    background: var(--light);
+    border-radius: 4px;
+    margin-bottom: 8px;
+    border-left: 4px solid var(--primary);
+}
+
+.saved-route-name {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.saved-route-details {
+    font-size: 0.8rem;
+    color: var(--gray);
+    margin-bottom: 8px;
+}
+
+.saved-route-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.route-instructions-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 8px 0;
+    color: var(--primary);
+}
+
+/* Button active states */
+.btn.active {
+    opacity: 0.8;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* Route sections (shaded boxes) */
+.route-section {
+    background: #f8f9fa;
+    border: 1px solid var(--gray-light);
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 12px;
+}
+
+.route-section .section-heading {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--dark);
+    margin: 0 0 10px 0;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+}
+
+/* Collapsible Route Summary heading - matches Saved Routes style */
+.section-heading-toggle {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 10px;
+    color: var(--dark);
+    margin: 0;
+}
+
+.route-summary-content {
+    padding: 10px;
+}
+
+.route-stats {
+    margin-bottom: 12px;
+}
+
+.route-stats p {
+    margin: 6px 0;
+    font-size: 0.9rem;
+}
+
+.route-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.route-actions .btn {
+    flex: 1;
+    min-width: 100px;
+}
+
+.export-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.export-buttons .btn {
+    flex: 1;
+}
+
+/* Inline elevation profile */
+.elevation-profile-inline {
+    margin-top: 12px;
+    padding: 10px;
+    background: white;
+    border: 1px solid var(--gray-light);
+    border-radius: 4px;
+}
+
+#elevation-canvas-inline {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+}
+
+.elevation-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--gray-light);
+}
+
+.elev-stat {
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.elev-stat strong {
+    display: block;
+    color: var(--accent);
+    margin-bottom: 2px;
+}
+
+.elevation-no-data {
+    text-align: center;
+    padding: 20px;
+    color: var(--gray);
+}
+
+.elevation-no-data p {
+    margin: 5px 0;
+}
+
+/* Saved routes section */
+.saved-routes-section summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 10px;
+    color: var(--dark);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+    .routing-panel {
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-width: calc(100vw - 20px);
+    }
+    
+    .routing-body {
+        padding: 12px;
+    }
+    
+    .waypoint-item {
+        flex-wrap: wrap;
+    }
+    
+    .waypoint-item .waypoint-input {
+        flex-basis: 100%;
+        margin-bottom: 5px;
+    }
+}
+
+/* ============================================================
+   Fullscreen Mode Styles
+   ============================================================ */
+
+
+
+/* Make routing panel visible and functional in fullscreen */
+.leaflet-container:fullscreen .routing-panel,
+.leaflet-container:-webkit-full-screen .routing-panel,
+.leaflet-pseudo-fullscreen .routing-panel {
+    position: fixed !important;
+    top: 20px !important;
+    left: 20px !important;
+    z-index: 100000 !important;
+    max-height: calc(100vh - 40px) !important;
+    overflow-y: auto !important;
+}
+
+/* Force routing panel display in fullscreen when it's opened */
+.leaflet-container:fullscreen .routing-panel[style*="display: block"],
+.leaflet-container:-webkit-full-screen .routing-panel[style*="display: block"],
+.leaflet-pseudo-fullscreen .routing-panel[style*="display: block"] {
+    display: block !important;
+}
+
+/* Adjust layer controls position in fullscreen to avoid overlap */
+.leaflet-container:fullscreen .leaflet-top.leaflet-right,
+.leaflet-container:-webkit-full-screen .leaflet-top.leaflet-right,
+.leaflet-pseudo-fullscreen .leaflet-top.leaflet-right {
+    top: 50px;
+}
+
+/* Ensure draw controls remain visible in fullscreen */
+.leaflet-container:fullscreen .leaflet-draw,
+.leaflet-container:-webkit-full-screen .leaflet-draw,
+.leaflet-pseudo-fullscreen .leaflet-draw {
+    z-index: 1000;
+}

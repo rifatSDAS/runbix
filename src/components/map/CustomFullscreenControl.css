@@ -1,0 +1,143 @@
+/**
+ * Custom Fullscreen Control Styles
+ */
+
+/* Fullscreen button styling */
+.leaflet-control-custom-fullscreen {
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+}
+
+.leaflet-control-fullscreen-button {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #333;
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.leaflet-control-fullscreen-button:hover {
+    background: #f4f4f4;
+    color: #000;
+}
+
+.leaflet-control-fullscreen-button:active {
+    background: #e8e8e8;
+}
+
+.leaflet-control-fullscreen-button i {
+    font-size: 16px;
+    pointer-events: none;
+}
+
+/* Fullscreen active state */
+.leaflet-fullscreen-active {
+    background: #fff;
+}
+
+/* Ensure map controls are visible in fullscreen */
+.leaflet-fullscreen-active .leaflet-control-container {
+    position: relative;
+    z-index: 10000;
+}
+
+/* Make sure all map tools work in fullscreen */
+.leaflet-fullscreen-active .leaflet-bar,
+.leaflet-fullscreen-active .leaflet-control,
+.leaflet-fullscreen-active .leaflet-popup,
+.leaflet-fullscreen-active .leaflet-tooltip {
+    z-index: 10001;
+}
+
+/* Ensure drawing tools are accessible */
+.leaflet-fullscreen-active .leaflet-draw,
+.leaflet-fullscreen-active .leaflet-draw-toolbar {
+    z-index: 10002;
+}
+
+/* Make sure routing controls are visible */
+.leaflet-fullscreen-active .leaflet-routing-container,
+.leaflet-fullscreen-active .leaflet-routing-alternatives-container {
+    z-index: 10003;
+}
+
+/* Make sure weather legends and overlays are visible */
+.leaflet-fullscreen-active .weather-legend,
+.leaflet-fullscreen-active .legend-container,
+.leaflet-fullscreen-active [class*="legend"],
+.leaflet-fullscreen-active [class*="weather-layer"],
+.leaflet-fullscreen-active .leaflet-bottom.leaflet-left,
+.leaflet-fullscreen-active .leaflet-bottom.leaflet-right {
+    z-index: 10005 !important;
+    display: block !important;
+    visibility: visible !important;
+}
+
+/* Ensure bottom-left corner elements are visible */
+.leaflet-fullscreen-active .leaflet-bottom.leaflet-left * {
+    z-index: inherit;
+}
+
+/* Responsive adjustments for fullscreen */
+@media (max-width: 768px) {
+    .leaflet-fullscreen-active .leaflet-control-container {
+        padding: 10px;
+    }
+    
+    .leaflet-control-fullscreen-button {
+        width: 34px;
+        height: 34px;
+    }
+    
+    .leaflet-control-fullscreen-button i {
+        font-size: 18px;
+    }
+}
+
+/* Animation for entering/exiting fullscreen */
+.leaflet-container {
+    transition: all 0.3s ease;
+}
+
+/* Fix fullscreen to cover entire viewport */
+.leaflet-fullscreen-active {
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Ensure map container fills viewport */
+.leaflet-fullscreen-active .leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Fallback if Font Awesome not loaded - use Unicode symbols */
+.leaflet-control-fullscreen-button i:not(.fa-solid):not(.fas):not(.far):not(.fab):before {
+    content: "⛶";
+    font-style: normal;
+    font-size: 18px;
+}
+
+/* Make sure Route Planner panel stays on top in fullscreen */
+.leaflet-fullscreen-active .route-planner-panel,
+.leaflet-fullscreen-active .route-planner-container,
+.leaflet-fullscreen-active [class*="route-planner"],
+.leaflet-fullscreen-active [class*="routing-panel"] {
+    z-index: 10004 !important;
+}
+
+/* Ensure AI assistant panels are also on top */
+.leaflet-fullscreen-active .ai-assistant-panel,
+.leaflet-fullscreen-active [class*="assistant"] {
+    z-index: 10004 !important;
+}
