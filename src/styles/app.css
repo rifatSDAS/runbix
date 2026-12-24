@@ -79,20 +79,6 @@ nav {
     opacity: 1;
 }
 
-.nav-links .cta-btn {
-    background-color: white;
-    color: var(--primary);
-    padding: 0.5rem 1.25rem;
-    border-radius: 50px;
-    font-weight: 600;
-    opacity: 1;
-}
-
-.nav-links .cta-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
 .menu-toggle {
     display: none;
     font-size: 1.5rem;
