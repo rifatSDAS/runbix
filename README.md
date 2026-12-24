@@ -20,7 +20,7 @@ RunBiX is a web app that rates the weather for running and biking at any point o
 - **Route planner** (needs an OpenRouteService key): road running, trail running, road biking, mountain biking and gravel biking; start, end and waypoints picked on the map; editing by dragging; elevation profile with gain and loss; export as GPX, KML or GeoJSON; routes saved in the browser (local storage).
 - **AI assistant**: chat about the conditions. Every message carries the location, local time, sunrise and sunset, the 3-hourly and 5-day forecasts with their ratings, and the current route if one is drawn. If you ask for the best time, the reply always names a slot from that forecast.
 - **AI route planning**: type "20 km bike loop heading east" or "run to the old town"; the AI extracts activity, distance, direction and destination, and the backend plans the route.
-- **Claude plugin** in `plugin/` (see below).
+- **Claude plugins** in `plugin/` and `plugin-routes/` (see below).
 
 ## Setup
 
@@ -117,14 +117,30 @@ npm run build           # production build
 - No user accounts and no rate limiting on the API: put it behind a proxy before exposing it publicly. See the license section for tile and geocoding services with usage limits.
 - Network errors show a message in the panel; the app never shows made-up weather.
 
-## Claude plugin
+## Claude plugins
 
-`plugin/` is a plugin for Claude (marketplace file in `.claude-plugin/marketplace.json`). It has two skills:
+The repository is also a Claude plugin marketplace (`.claude-plugin/marketplace.json`) with two plugins:
 
-- **weather-check**: scores forecasts for running and biking with a local script (`score.py`, no network).
-- **plan-route**: creates GPX files; with an OpenRouteService key, an MCP server (`plugin/server/route_server.py`) returns routes that follow roads and trails.
+- **runbix** (`plugin/`, [README](plugin/README.md)): skills only. `weather-check` scores forecasts for running and biking with a local script (`score.py`, no network). `plan-route` creates GPX files from waypoints. It starts no background program.
+- **runbix-routes** (`plugin-routes/`, [README](plugin-routes/README.md)): a local route server (`route_server.py`, Python standard library only) that lets Claude Code plan GPX routes that follow roads and trails. It needs your own free OpenRouteService key and sends route points, activity and key to `api.heigit.org`.
 
-It has its own [README](plugin/README.md) and is Apache 2.0 licensed.
+| Feature | Claude web chat | Cowork | Claude Code |
+| --- | --- | --- | --- |
+| Weather scores (`runbix`) | Yes | Yes | Yes |
+| GPX with waypoints only (`runbix`) | Yes | Yes | Yes |
+| GPX that follows roads and trails (`runbix-routes`) | No | No | Yes |
+
+A waypoint file is not a road route: the device or app must calculate the way between the points. Road-following routes need the local server, which only Claude Code runs.
+
+Install in Claude Code:
+
+```bash
+claude plugin marketplace add rifatSDAS/runbix
+claude plugin install runbix@runbix
+claude plugin install runbix-routes@runbix
+```
+
+`runbix-routes` is optional. After installing it, run `/plugin configure runbix-routes@runbix` and enter your OpenRouteService key; do not paste the key into a chat. Both plugins are Apache 2.0 licensed.
 
 ## Credits
 
@@ -136,7 +152,7 @@ It has its own [README](plugin/README.md) and is Apache 2.0 licensed.
 
 ## License
 
-RunBiX is licensed under the [Apache License 2.0](LICENSE). The Claude plugin in `plugin/` is under the same license.
+RunBiX is licensed under the [Apache License 2.0](LICENSE). The Claude plugins in `plugin/` and `plugin-routes/` are under the same license.
 
 ### Third-party terms to check before running a public instance
 

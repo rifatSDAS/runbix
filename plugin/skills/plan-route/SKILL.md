@@ -18,9 +18,11 @@ Use it. The result follows mapped roads and trails.
 - **Loop:** give one point and `loop_km`. To offer a different loop, change `seed`.
 - **From A to B:** give two or more points in order.
 - Report the actual distance and climb from the result, not the requested distance. If a loop is more than 15% off, say so and offer another.
-- If it says the key is missing, explain that road-following routes need a free OpenRouteService key, entered in the plugin's settings in Claude Code. Never ask the user to paste the key into the chat. Offer a waypoint file meanwhile.
+- If it says the key is missing, explain that road-following routes need a free OpenRouteService key, entered in the RunBiX Routes plugin's settings in Claude Code. Never ask the user to paste the key into the chat. Offer a waypoint file meanwhile.
 
 ## If that tool is not available
+
+If the user asked for a road route or a set distance, say once that road-following routes need Claude Code with the separate RunBiX Routes plugin.
 
 Create a waypoint file. Say before creating it that it is **not a road route**: it holds only the chosen points, and the user's device or app must calculate the way between them. Some devices will show straight lines instead.
 

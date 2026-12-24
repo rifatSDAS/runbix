@@ -1,0 +1,27 @@
+{
+  "name": "runbix-routes",
+  "displayName": "RunBiX Routes",
+  "version": "0.2.0",
+  "description": "Creates GPX routes for running and biking that follow mapped roads and trails. For Claude Code, with your own free OpenRouteService key.",
+  "author": { "name": "Kazi Rifat Ahmed", "url": "https://kazirifatahmed.com" },
+  "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": ["running", "cycling", "gpx", "routes"],
+  "network": { "hosts": ["api.heigit.org"] },
+  "mcpServers": {
+    "routes": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/route_server.py"],
+      "env": { "RUNBIX_ORS_KEY": "${user_config.ors_api_key}" }
+    }
+  },
+  "userConfig": {
+    "ors_api_key": {
+      "type": "string",
+      "title": "OpenRouteService API key",
+      "description": "Free key from account.heigit.org. Needed to plan routes.",
+      "sensitive": true,
+      "default": ""
+    }
+  }
+}

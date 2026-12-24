@@ -1,12 +1,17 @@
 {
   "name": "runbix",
-  "description": "RunBiX plugin for running and biking weather and routes",
+  "description": "RunBiX plugins for running and biking weather and routes",
   "owner": { "name": "Kazi Rifat Ahmed" },
   "plugins": [
     {
       "name": "runbix",
       "source": "./plugin",
-      "description": "Weather scores and GPX files for running and biking"
+      "description": "Weather scores and GPX waypoint files. Works in Claude chat, Cowork and Claude Code."
+    },
+    {
+      "name": "runbix-routes",
+      "source": "./plugin-routes",
+      "description": "Road-following GPX routes for Claude Code, with your own OpenRouteService key."
     }
   ]
 }

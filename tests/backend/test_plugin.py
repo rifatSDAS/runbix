@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "plugin/skills/weather-check/scripts"
 WAYPOINTS = ROOT / "plugin/skills/plan-route/scripts/waypoints_gpx.py"
-SERVER = ROOT / "plugin/server/route_server.py"
+SERVER = ROOT / "plugin-routes/server/route_server.py"
 NS = {"g": "http://www.topografix.com/GPX/1/1"}
 
 
@@ -45,6 +45,12 @@ def score(lat, **period):
 def test_plugin_copy_matches_app(app_file, copy):
     # read_text() ignores CRLF/LF differences
     assert (SCRIPTS / copy).read_text() == (ROOT / app_file).read_text()
+
+
+def test_main_plugin_starts_no_programs():
+    manifest = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text())
+    assert not {"mcpServers", "hooks", "userConfig"} & set(manifest)
+    assert not (ROOT / "plugin/.mcp.json").exists()
 
 
 def test_full_input_gives_the_app_score():

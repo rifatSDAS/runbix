@@ -1,27 +1,10 @@
 {
   "name": "runbix",
   "displayName": "RunBiX",
-  "version": "0.1.2",
-  "description": "Scores the weather for running and biking, and creates GPX files for GPS devices.",
+  "version": "0.2.0",
+  "description": "Scores the weather for running and biking, and creates GPX waypoint files for GPS devices.",
   "author": { "name": "Kazi Rifat Ahmed", "url": "https://kazirifatahmed.com" },
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
-  "keywords": ["running", "cycling", "weather", "gpx", "routes"],
-  "network": { "hosts": ["api.heigit.org"] },
-  "mcpServers": {
-    "routes": {
-      "command": "python3",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/server/route_server.py"],
-      "env": { "RUNBIX_ORS_KEY": "${user_config.ors_api_key}" }
-    }
-  },
-  "userConfig": {
-    "ors_api_key": {
-      "type": "string",
-      "title": "OpenRouteService API key (optional)",
-      "description": "Needed only for GPX routes that follow roads and trails. Leave empty to use weather scores and waypoint files.",
-      "sensitive": true,
-      "default": ""
-    }
-  }
+  "keywords": ["running", "cycling", "weather", "gpx"]
 }
