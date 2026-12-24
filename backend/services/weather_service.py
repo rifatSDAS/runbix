@@ -95,7 +95,7 @@ class WeatherService:
             "precipitation": current_precipitation(data["weather"]),
         }
 
-        # Raw inputs for the UV/pollen estimators (same ones the forecast uses)
+        # Raw inputs for the UV estimator (same ones the forecast uses)
         try:
             item = {
                 "dt": data["dt"],
@@ -108,7 +108,6 @@ class WeatherService:
                 local_datetime(item["dt"], data.get("timezone", 0)),
                 is_night=not (data["sys"]["sunrise"] <= data["dt"] <= data["sys"]["sunset"]),
             )
-            weather_data["pollen"] = self._estimate_pollen(item, weather_data["precipitation"])
         except Exception:
             pass
 
@@ -257,9 +256,6 @@ class WeatherService:
                 print(f"Error estimating UV index: {redact_secrets(e)}")
                 uv_index = 5.0
 
-            # Estimate pollen count (not available in standard API)
-            # Deterministic: equal input gives equal output
-            pollen = self._estimate_pollen(mid_day_item, precip_prob)
 
             # Create the day's forecast
             day_forecast = {
@@ -278,10 +274,9 @@ class WeatherService:
                     },
                     "humidity": round(avg_humidity),
                     "uv_index": uv_index,
-                    "pollen": pollen,
                 },
-                # UV and pollen are modelled, not measured
-                "estimated_fields": ["uv_index", "pollen"],
+                # UV is modelled, not measured
+                "estimated_fields": ["uv_index"],
             }
 
             processed_days.append(day_forecast)
@@ -378,44 +373,3 @@ class WeatherService:
         uv_index = max(0, min(11, uv_index))
 
         return round(uv_index, 1)
-
-    def _estimate_pollen(self, weather_item, precip_prob):
-        """
-        Estimate pollen count based on weather conditions
-
-        Args:
-            weather_item (dict): Weather data
-            precip_prob (float): Precipitation probability
-
-        Returns:
-            int: Estimated pollen count
-        """
-        # Base pollen count
-        base_pollen = 80
-
-        # Adjust for precipitation - rain reduces pollen
-        precip_factor = 1 - (precip_prob / 100) * 0.7
-
-        # Adjust for weather conditions
-        weather_main = weather_item["weather"][0]["main"].lower()
-        weather_factor = 1.0
-
-        if "rain" in weather_main or "shower" in weather_main:
-            weather_factor = 0.3
-        elif "clear" in weather_main:
-            weather_factor = 1.2
-        elif "cloud" in weather_main:
-            weather_factor = 0.9
-
-        # Adjust for humidity - high humidity can increase pollen
-        humidity = weather_item["main"]["humidity"]
-        humidity_factor = 1.0
-        if humidity > 70:
-            humidity_factor = 1.2
-        elif humidity < 40:
-            humidity_factor = 0.8
-
-        # Calculate estimated pollen count
-        pollen = base_pollen * precip_factor * weather_factor * humidity_factor
-
-        return round(pollen)

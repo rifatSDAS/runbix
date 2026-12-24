@@ -108,12 +108,12 @@ def test_hourly_uses_shared_estimators_and_local_time(app_module, server_tz):
     svc = app_module.weather_service
     assert first["date"] == "2025-05-01T05:00:00"
     assert first["factors"]["uv_index"] == svc._estimate_uv_index(40, 35.0, datetime(2025, 5, 1, 5))
-    assert first["factors"]["pollen"] == svc._estimate_pollen(raw["list"][0], first["factors"]["precipitation"])
-    assert first["estimated_fields"] == ["uv_index", "pollen"]
+    assert "pollen" not in first["factors"]
+    assert first["estimated_fields"] == ["uv_index"]
 
 
 def test_hourly_matches_daily_for_same_input(app_module):
-    """Same sample through both paths gives the same UV and pollen."""
+    """Same sample through both paths gives the same UV."""
     sample = item(ts(2025, 6, 21, 3), temp=25, clouds=30)
     raw = {"city": {"timezone": TOKYO}, "list": [sample]}
     resp = MagicMock()
@@ -125,4 +125,3 @@ def test_hourly_matches_daily_for_same_input(app_module):
     with patch.object(svc, "_get", return_value=raw):
         daily = svc.get_forecast(35.0, 139.0)[0]
     assert hourly["factors"]["uv_index"] == daily["factors"]["uv_index"]
-    assert hourly["factors"]["pollen"] == daily["factors"]["pollen"]

@@ -9,7 +9,7 @@ It analyzes weather conditions to provide personalized recommendations based on 
 - **Interactive Map**: Select locations and draw routes using Leaflet.js
 - **AI Assistant**: Get personalized advice for your running and biking plans
 - **Customizable Units**: Toggle between metric (°C, km/h) and imperial (°F, mph) units
-- **Comprehensive Factors**: Analyze temperature, precipitation, wind speed, humidity, UV index, and pollen
+- **Comprehensive Factors**: Analyze temperature, precipitation, wind speed, humidity, and UV index
 - **Climate Analysis**: Automatically identifies climate regions (Equatorial, Mid-Latitude, Polar)
 - **Activity Ratings**: Rates conditions as Good, Moderate, or Bad for running and biking
 - **Forecast Analysis**: Get 7-day forecasts with color-coded indications for running and biking conditions

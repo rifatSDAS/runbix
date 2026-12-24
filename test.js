@@ -9,7 +9,7 @@ function generateMockForecast(lat, lng, regionName) {
         date.setDate(date.getDate() + i);
 
         // Generate random values based on the region
-        let tempC, precipitation, windSpeedKmh, humidity, uvIndex, pollen;
+        let tempC, precipitation, windSpeedKmh, humidity, uvIndex;
         let weatherDesc, weatherIcon;
 
         if (regionName === "Equatorial") {
@@ -18,7 +18,6 @@ function generateMockForecast(lat, lng, regionName) {
             windSpeedKmh = 8 + Math.random() * 4; // 8-12 km/h
             humidity = 65 + Math.floor(Math.random() * 15); // 65-80%
             uvIndex = 7 + Math.random() * 3 - 1.5; // 5.5-8.5
-            pollen = 40 + Math.floor(Math.random() * 30); // 40-70
             weatherDesc = "Partly cloudy";
             weatherIcon = "02d";
         } else if (regionName === "Mid-Latitude") {
@@ -27,7 +26,6 @@ function generateMockForecast(lat, lng, regionName) {
             windSpeedKmh = 12 + Math.random() * 6; // 12-18 km/h
             humidity = 50 + Math.floor(Math.random() * 20); // 50-70%
             uvIndex = 4 + Math.random() * 2 - 1; // 3-5
-            pollen = 70 + Math.floor(Math.random() * 60); // 70-130
             weatherDesc = "Scattered clouds";
             weatherIcon = "03d";
         } else { // Polar
@@ -36,7 +34,6 @@ function generateMockForecast(lat, lng, regionName) {
             windSpeedKmh = 18 + Math.random() * 8; // 18-26 km/h
             humidity = 40 + Math.floor(Math.random() * 15); // 40-55%
             uvIndex = 2 + Math.random() - 0.5; // 1.5-2.5
-            pollen = 15 + Math.floor(Math.random() * 15); // 15-30
             weatherDesc = "Cloudy";
             weatherIcon = "04d";
         }
@@ -61,8 +58,7 @@ function generateMockForecast(lat, lng, regionName) {
                     mph: Math.round(windSpeedMph * 10) / 10
                 },
                 humidity: Math.round(humidity),
-                uvIndex: Math.round(uvIndex * 10) / 10,
-                pollen: Math.round(pollen)
+                uvIndex: Math.round(uvIndex * 10) / 10
             }
         });
     }

@@ -35,13 +35,6 @@ def test_dry_conditions_score_0(main):
     assert w["precipitation"] == 0
 
 
-def test_pollen_uses_the_same_value():
-    svc, rain = _current("Rain")
-    _, dry = _current("Clear")
-    assert rain["pollen"] == svc._estimate_pollen(_raw("Rain"), 100)
-    assert rain["pollen"] < dry["pollen"]
-
-
 def test_endpoint_rates_rain_with_100(monkeypatch):
     monkeypatch.chdir(ROOT)
     import app as m

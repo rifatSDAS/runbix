@@ -1,4 +1,4 @@
-"""UV and pollen estimators: deterministic, bounded, flagged as estimated."""
+"""UV estimator: deterministic, bounded, flagged as estimated."""
 from datetime import datetime
 
 import pytest
@@ -15,21 +15,6 @@ ITEM = {
 @pytest.fixture
 def svc():
     return WeatherService(api_key="dummy")
-
-
-def test_pollen_is_repeatable(svc):
-    values = {svc._estimate_pollen(ITEM, 30) for _ in range(200)}
-    assert len(values) == 1
-
-
-def test_pollen_formula(svc):
-    # 80 * (1 - 0.3*0.7) * 1.2 (clear) * 1.2 (humidity>70) = 90.9...
-    assert svc._estimate_pollen(ITEM, 30) == 91
-
-
-def test_pollen_never_negative(svc):
-    rain = {"weather": [{"main": "Rain"}], "main": {"humidity": 20}}
-    assert svc._estimate_pollen(rain, 100) >= 0
 
 
 def test_uv_repeatable_and_bounded(svc):
@@ -50,8 +35,8 @@ def test_forecast_marks_estimates(svc, monkeypatch):
     }
     monkeypatch.setattr(svc, "_get", lambda *a, **k: {"list": [item]})
     day = svc.get_forecast(1, 2)[0]
-    assert day["estimated_fields"] == ["uv_index", "pollen"]
-    assert svc.get_forecast(1, 2)[0]["factors"]["pollen"] == day["factors"]["pollen"]
+    assert day["estimated_fields"] == ["uv_index"]
+    assert "pollen" not in day["factors"]
 
 
 def test_http_error_does_not_leak_appid(svc, monkeypatch):

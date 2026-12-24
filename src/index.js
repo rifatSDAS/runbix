@@ -1067,9 +1067,6 @@ async function displayHourlyForecast(lat, lng) {
       cardClone.querySelector('.hourly-humidity').textContent = `${hourlyEntry.factors.humidity}%`;
       cardClone.querySelector('.hourly-uv').textContent = `UV: ~${hourlyEntry.factors.uv_index} (est.)`;
       
-      // Set pollen information
-      const pollenText = getPollenLevelText(hourlyEntry.factors.pollen);
-      cardClone.querySelector('.hourly-pollen').textContent = `${pollenText} (est.)`;
 
       // Set ratings and confidence scores from API response
       const runningRating = cardClone.querySelector('.running .hourly-rating-text');
@@ -1097,14 +1094,6 @@ async function displayHourlyForecast(lat, lng) {
     
     showDataError(hourlyContainer, 'Hourly forecast', error);
   }
-}
-
-// Helper function to get pollen level text
-function getPollenLevelText(pollenValue) {
-  if (pollenValue <= 30) return "Low";
-  if (pollenValue <= 70) return "Moderate";
-  if (pollenValue <= 120) return "High";
-  return "Very High";
 }
 
 // Display the weather forecast for the next 5 days
@@ -1178,9 +1167,6 @@ function displayForecast(forecastData, regionName) {
       cardClone.querySelector('.forecast-humidity').textContent = `${day.factors.humidity}%`;
       cardClone.querySelector('.forecast-uv').textContent = `~${day.factors.uv_index} (est.)`;
 
-      // Set pollen information
-      const pollenText = getPollenLevelText(day.factors.pollen);
-      cardClone.querySelector('.forecast-pollen').textContent = `${pollenText} (est.)`;
 
       // Set ratings and confidence scores
       const runningRating = cardClone.querySelector('.running .forecast-rating-text');

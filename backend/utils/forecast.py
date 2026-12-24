@@ -22,18 +22,14 @@ def analyze_conditions(
         "wind_speed": analyze_wind_speed(factors["wind_speed"]["kmh"], standard_data),
         "humidity": analyze_humidity(factors["humidity"], standard_data),
         "uv_index": analyze_uv_index(factors["uv_index"], standard_data),
-        "pollen": analyze_pollen(factors["pollen"], standard_data),
     }
 
+    # Pollen counts only when a measured value is supplied
+    if factors.get("pollen") is not None:
+        factor_ratings["pollen"] = analyze_pollen(factors["pollen"], standard_data)
+
     # Calculate running rating (equal weight for all factors)
-    running_factors = [
-        get_rating_value(factor_ratings["temperature"]),
-        get_rating_value(factor_ratings["precipitation"]),
-        get_rating_value(factor_ratings["wind_speed"]),
-        get_rating_value(factor_ratings["humidity"]),
-        get_rating_value(factor_ratings["uv_index"]),
-        get_rating_value(factor_ratings["pollen"]),
-    ]
+    running_factors = [get_rating_value(r) for r in factor_ratings.values()]
 
     running_result = calculate_overall_rating(running_factors)
 
@@ -48,18 +44,8 @@ def analyze_conditions(
     }
 
     biking_factors = [
-        (
-            get_rating_value(factor_ratings["temperature"]),
-            biking_weights["temperature"],
-        ),
-        (
-            get_rating_value(factor_ratings["precipitation"]),
-            biking_weights["precipitation"],
-        ),
-        (get_rating_value(factor_ratings["wind_speed"]), biking_weights["wind_speed"]),
-        (get_rating_value(factor_ratings["humidity"]), biking_weights["humidity"]),
-        (get_rating_value(factor_ratings["uv_index"]), biking_weights["uv_index"]),
-        (get_rating_value(factor_ratings["pollen"]), biking_weights["pollen"]),
+        (get_rating_value(rating), biking_weights[name])
+        for name, rating in factor_ratings.items()
     ]
 
     biking_result = calculate_overall_rating_weighted(biking_factors)

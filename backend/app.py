@@ -77,13 +77,12 @@ def get_current_weather():
                 "humidity": weather_data["humidity"],
                 "precipitation": weather_data["precipitation"],
                 "uv_index": weather_data.get("uv_index", 3),
-                "pollen": weather_data.get("pollen", 50),
             }
             ratings = analyze_conditions(factors, region_standards)
             weather_data["running"] = ratings["running"]
             weather_data["biking"] = ratings["biking"]
-            # UV and pollen come from the same estimators as the forecast, not measurements
-            weather_data["estimated_fields"] = ["uv_index", "pollen"]
+            # UV comes from the same estimator as the forecast, not a measurement
+            weather_data["estimated_fields"] = ["uv_index"]
         except Exception as e:
             app.logger.error(f"Error calculating activity ratings: {redact_secrets(str(e))}")
             weather_data["running"] = {"rating": "--", "confidence": 0}
@@ -362,11 +361,10 @@ def get_hourly_forecast():
 
             humidity = item["main"]["humidity"]
 
-            # UV and pollen come from the same estimators as the 5-day forecast
+            # UV comes from the same estimator as the 5-day forecast
             uv_index = weather_service._estimate_uv_index(
                 float(item["clouds"]["all"]), lat, dt
             )
-            pollen = weather_service._estimate_pollen(item, precipitation)
 
             # Prepare the processed entry
             entry = {
@@ -380,11 +378,10 @@ def get_hourly_forecast():
                     "wind_speed": {"kmh": wind_speed_kmh, "mph": wind_speed_mph},
                     "humidity": humidity,
                     "uv_index": uv_index,
-                    "pollen": pollen,
                 },
                 "weather_description": item["weather"][0]["description"].title(),
                 "weather_icon": item["weather"][0]["icon"],
-                "estimated_fields": ["uv_index", "pollen"],
+                "estimated_fields": ["uv_index"],
             }
 
             # Calculate activity ratings using your existing function
@@ -429,7 +426,6 @@ def calculate_activity_ratings(factors, region):
     wind = factors["wind_speed"]["kmh"]
     humidity = factors["humidity"]
     uv = factors["uv_index"]
-    pollen = factors["pollen"]
 
     # Simplified rating calculation
     def get_factor_rating(value, good_range, moderate_range):
@@ -459,7 +455,6 @@ def calculate_activity_ratings(factors, region):
     wind_rating = get_factor_rating(wind, 16, 24)
     humidity_rating = get_factor_rating(humidity, [40, 60], [60, 80])
     uv_rating = get_factor_rating(uv, 5, 8)
-    pollen_rating = get_factor_rating(pollen, 50, 100)
 
     # Calculate overall ratings
     running_score = (
@@ -469,9 +464,8 @@ def calculate_activity_ratings(factors, region):
             + wind_rating
             + humidity_rating
             + uv_rating
-            + pollen_rating
         )
-        / 12
+        / 10
         * 100
     )
 
@@ -482,7 +476,6 @@ def calculate_activity_ratings(factors, region):
         + wind_rating * 1.5
         + humidity_rating * 1.0
         + uv_rating * 1.0
-        + pollen_rating * 1.0
     )
     biking_weighted_max = (
         2.0 * 1.0  # temp max * weight
@@ -490,7 +483,6 @@ def calculate_activity_ratings(factors, region):
         + 2.0 * 1.5  # wind max * weight
         + 2.0 * 1.0  # humidity max * weight
         + 2.0 * 1.0  # uv max * weight
-        + 2.0 * 1.0  # pollen max * weight
     )
     biking_score = (biking_weighted_total / biking_weighted_max) * 100
 

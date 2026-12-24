@@ -55,8 +55,7 @@ def test_current_weather_uses_estimators():
         w = svc.get_current_weather(10.0, 10.0)
     expected_uv = svc._estimate_uv_index(20.0, 10.0, datetime.fromtimestamp(RAW_CURRENT["dt"]))
     assert w["uv_index"] == expected_uv
-    assert w["pollen"] == svc._estimate_pollen(RAW_CURRENT, 0)
-    assert (w["uv_index"], w["pollen"]) != (3, 50)
+    assert "pollen" not in w
 
 
 def test_current_endpoint_flags_estimates(monkeypatch):
@@ -64,7 +63,7 @@ def test_current_endpoint_flags_estimates(monkeypatch):
     with patch.object(m.weather_service, "_get", return_value=RAW_CURRENT):
         r = m.app.test_client().get("/api/weather/current?lat=10&lon=10")
     assert r.status_code == 200
-    assert r.get_json()["estimated_fields"] == ["uv_index", "pollen"]
+    assert r.get_json()["estimated_fields"] == ["uv_index"]
 
 
 # --- elevation -------------------------------------------------------------

@@ -98,3 +98,35 @@ def test_weighted_clamps_out_of_range_values():
     assert calculate_overall_rating_weighted([(5.0, 1.0)])["confidence"] == 100
     assert calculate_overall_rating_weighted([(-3.0, 1.0)])["confidence"] == 0
     assert calculate_overall_rating_weighted([])["confidence"] == 50
+
+
+def _no_pollen(temp, precip, wind, humidity, uv):
+    return {
+        "temperature": {"celsius": temp, "fahrenheit": temp * 9 / 5 + 32},
+        "precipitation": precip,
+        "wind_speed": {"kmh": wind, "mph": wind * 0.621371},
+        "humidity": humidity,
+        "uv_index": uv,
+    }
+
+
+def test_pollen_absent_is_not_scored(mid):
+    r = analyze_conditions(_no_pollen(15, 0, 5, 50, 1), mid)
+    assert "pollen" not in r["factor_ratings"]
+
+
+def test_measured_pollen_still_counts(mid):
+    r = analyze_conditions({**_no_pollen(15, 0, 5, 50, 1), "pollen": 900}, mid)
+    assert "pollen" in r["factor_ratings"]
+
+
+def test_mid_latitude_wet_cold_without_pollen(mid):
+    r = analyze_conditions(_no_pollen(6, 100, 18, 86, 0), mid)
+    assert (r["running"]["rating"], r["running"]["confidence"]) == ("Moderate", 40)
+    assert (r["biking"]["rating"], r["biking"]["confidence"]) == ("Bad", 38)
+
+
+def test_mid_latitude_dry_cool_without_pollen(mid):
+    r = analyze_conditions(_no_pollen(7.3, 0, 9.9, 87, 0), mid)
+    assert (r["running"]["rating"], r["running"]["confidence"]) == ("Moderate", 70)
+    assert (r["biking"]["rating"], r["biking"]["confidence"]) == ("Moderate", 75)
