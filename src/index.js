@@ -13,8 +13,6 @@ import L from 'leaflet';
 // import { getCurrentWeather, getWeatherForecast, chatWithAssistant, getRegionInfo } from './utils/apiClient';
 import { getCurrentWeather, getWeatherForecast, getHourlyForecast, chatWithAssistant, getRegionInfo } from './utils/apiClient';
 
-// Import mock data utility for fallback
-import { createDemoForecast, getMockAssistantResponse } from './utils/mockData';
 
 // Import routing component
 import { RoutePlanner } from './components/routing/RoutePlanner';
@@ -832,24 +830,36 @@ async function updateLocationInfo(lat, lng) {
   } catch (error) {
     console.error("Error fetching weather data:", error);
 
-    // ROBUST FALLBACK - Always use mock data when API fails
-    console.log("Using fallback mock data instead of API");
-
-    // Display mock embedded weather
-    displayMockEmbeddedWeather(lat, lng);
-
-    // Generate mock forecast data
-    const mockData = createDemoForecast(lat, lng);
-    currentForecast = mockData.forecast;
-    window.currentForecast = currentForecast;
-    displayForecast(mockData.forecast, region.name);
-
-    // Also generate hourly forecast in fallback
-    await displayHourlyForecast(lat, lng);
+    // No demo data: the page shows only what the backend returns.
+    showBackendError(error);
   }
 
   // Enable assistant
   enableAssistant();
+}
+
+// Render an error in a container instead of any generated data.
+function showDataError(container, label, error) {
+  if (!container) return;
+  container.textContent = '';
+  const box = document.createElement('div');
+  box.className = 'data-error';
+  box.setAttribute('role', 'alert');
+  const detail = String(error && error.message ? error.message : error)
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  box.textContent = `${label} unavailable: ${detail}. ` +
+    'Check that the RunBiX backend is running and reachable, then select the location again.';
+  container.appendChild(box);
+}
+
+// The backend could not be reached or failed: show that, never demo weather or ratings.
+function showBackendError(error) {
+  console.error('Weather backend error:', error);
+  showDataError(document.getElementById('embedded-weather'), 'Current weather', error);
+  showDataError(document.getElementById('hourly-container'), 'Hourly forecast', error);
+  showDataError(document.getElementById('forecast-container'), 'Forecast', error);
+  currentForecast = null;
+  window.currentForecast = null;
 }
 
 function identifyRegion(lat) {
@@ -989,191 +999,8 @@ function displayEmbeddedWeather(data) {
   embeddedWeatherContainer.appendChild(weatherContent);
 }
 
-// Update displayMockEmbeddedWeather to use the active tab's unit setting
-function displayMockEmbeddedWeather(lat, lng) {
-  const embeddedWeatherContainer = document.getElementById("embedded-weather");
-  const template = document.getElementById("embedded-weather-template");
-  
-  if (!embeddedWeatherContainer || !template) return;
-  
-  // Determine which unit system to use based on active tab
-  let useMetricForDisplay;
-  const hourlyPanel = document.getElementById('hourly-panel');
-  const forecastPanel = document.getElementById('forecast-panel');
-  
-  if (hourlyPanel && hourlyPanel.classList.contains('active')) {
-    const hourlyToggle = document.getElementById("hourly-unit-toggle");
-    useMetricForDisplay = hourlyToggle ? !hourlyToggle.checked : true;
-  } else if (forecastPanel && forecastPanel.classList.contains('active')) {
-    const forecastToggle = document.getElementById("forecast-unit-toggle");
-    useMetricForDisplay = forecastToggle ? !forecastToggle.checked : true;
-  } else {
-    // Default to metric
-    useMetricForDisplay = true;
-  }
-  
-  // Generate mock data based on location
-  const region = identifyRegion(lat);
-  
-  let baseTemp;
-  if (region.name === "Equatorial") {
-    baseTemp = 28;
-  } else if (region.name === "Mid-Latitude") {
-    baseTemp = 18;
-  } else { // Polar
-    baseTemp = 5;
-  }
-  
-  // Add some variation
-  const latVariance = Math.sin(lat / 10) * 3;
-  const lngVariance = Math.cos(lng / 20) * 2;
-  
-  const tempC = Math.round(baseTemp + latVariance + lngVariance);
-  const tempF = Math.round((tempC * 9/5) + 32);
-  
-  // Clone template
-  const weatherContent = document.importNode(template.content, true);
-  
-  // Set temperature using active tab's unit setting
-  const tempElement = weatherContent.querySelector('.embedded-weather-temp');
-  tempElement.textContent = useMetricForDisplay ? `${tempC}°C` : `${tempF}°F`;
-  tempElement.dataset.tempC = tempC;
-  tempElement.dataset.tempF = tempF;
-  
-  // Set description and icon based on temperature
-  let weatherDesc, weatherIcon;
-  if (tempC > 25) {
-    weatherDesc = "Clear sky";
-    weatherIcon = "01d";
-  } else if (tempC > 15) {
-    weatherDesc = "Partly cloudy";
-    weatherIcon = "02d";
-  } else if (tempC > 5) {
-    weatherDesc = "Cloudy";
-    weatherIcon = "03d";
-  } else {
-    weatherDesc = "Light snow";
-    weatherIcon = "13d";
-  }
-  
-  weatherContent.querySelector('.embedded-weather-desc').textContent = weatherDesc;
-  
-  // Set weather icon
-  const iconElement = weatherContent.querySelector('.embedded-weather-icon');
-  iconElement.src = `https://openweathermap.org/img/wn/${weatherIcon}@2x.png`;
-  iconElement.alt = weatherDesc;
-  
-  // Set humidity based on climate
-  const humidity = region.name === "Equatorial" ? 75 : (region.name === "Mid-Latitude" ? 60 : 40);
-  weatherContent.querySelector('.embedded-humidity').textContent = humidity;
-  
-  // Set wind speed using active tab's unit setting
-  const windElement = weatherContent.querySelector('.embedded-wind');
-  const windKmh = Math.round(10 + Math.random() * 15);
-  const windMph = Math.round(windKmh * 0.621371);
-  windElement.textContent = useMetricForDisplay ? `${windKmh} km/h` : `${windMph} mph`;
-  windElement.dataset.windKmh = windKmh;
-  windElement.dataset.windMph = windMph;
-  
-  // Set pressure - normal is around 1013 hPa
-  weatherContent.querySelector('.embedded-pressure').textContent = Math.round(1013 + (Math.random() - 0.5) * 20);
-
-  // Set mock running/biking scores based on temperature
-  const mockRunScore = tempC >= 10 && tempC <= 22 ? 85 : (tempC >= 5 && tempC <= 28 ? 60 : 35);
-  const mockBikeScore = tempC >= 10 && tempC <= 25 ? 80 : (tempC >= 5 && tempC <= 30 ? 55 : 30);
-  const getLabel = s => s >= 80 ? 'good' : s >= 40 ? 'moderate' : 'bad';
-
-  const runScore = weatherContent.querySelector('.embedded-running-score');
-  if (runScore) runScore.textContent = `${mockRunScore}%`;
-  const runText = weatherContent.querySelector('.hourly-rating.running .hourly-rating-text');
-  if (runText) { const lbl = getLabel(mockRunScore); runText.textContent = lbl.charAt(0).toUpperCase() + lbl.slice(1); runText.className = `hourly-rating-text ${lbl}`; }
-
-  const bikeScore = weatherContent.querySelector('.embedded-biking-score');
-  if (bikeScore) bikeScore.textContent = `${mockBikeScore}%`;
-  const bikeText = weatherContent.querySelector('.hourly-rating.biking .hourly-rating-text');
-  if (bikeText) { const lbl = getLabel(mockBikeScore); bikeText.textContent = lbl.charAt(0).toUpperCase() + lbl.slice(1); bikeText.className = `hourly-rating-text ${lbl}`; }
-
-  // Clear container and add new content
-  embeddedWeatherContainer.innerHTML = '';
-  embeddedWeatherContainer.appendChild(weatherContent);
-}
-
 //** Forecast Display Functions */
 //** Forecast Display */
-// Update displayHourlyForecast function to fetch real data
-// function displayHourlyForecast(lat, lng) {
-//   const hourlyContainer = document.getElementById("hourly-container");
-//   if (!hourlyContainer) return;
-
-//   // Get the hourly toggle state
-//   const hourlyToggle = document.getElementById("hourly-unit-toggle");
-//   const useMetricHourly = hourlyToggle ? !hourlyToggle.checked : true;
-
-//   hourlyContainer.innerHTML = '';
-//   const now = new Date();
-//   const currentHour = now.getHours();
-  
-//   for (let i = 0; i < 5; i++) {
-//       const hourlyData = generateHourlyMockData(lat, lng, currentHour + i, now);
-      
-//       const hourlyTemplate = document.getElementById("hourly-card-template");
-//       const cardClone = hourlyTemplate.content.cloneNode(true);
-//       const card = cardClone.querySelector('.hourly-card');
-
-//       // Set time
-//       const hour = (currentHour + i) % 24;
-//       const timeString = formatHourString(hour);
-//       cardClone.querySelector('.hourly-time').textContent = timeString;
-
-//       // Set weather info
-//       cardClone.querySelector('.hourly-desc').textContent = hourlyData.weather_description;
-//       cardClone.querySelector('.hourly-weather-icon').src =
-//           `https://openweathermap.org/img/wn/${hourlyData.weather_icon}@2x.png`;
-
-//       // Store temperature and wind values as data attributes
-//       card.dataset.tempC = hourlyData.factors.temperature.celsius;
-//       card.dataset.tempF = hourlyData.factors.temperature.fahrenheit;
-//       card.dataset.windKmh = hourlyData.factors.wind_speed.kmh;
-//       card.dataset.windMph = hourlyData.factors.wind_speed.mph;
-
-//       // Set temperature using hourly toggle state
-//       const tempElement = cardClone.querySelector('.hourly-temp');
-//       tempElement.textContent = useMetricHourly 
-//           ? `${hourlyData.factors.temperature.celsius}°C`
-//           : `${hourlyData.factors.temperature.fahrenheit}°F`;
-
-//       // Set factors
-//       cardClone.querySelector('.hourly-precip').textContent = `${hourlyData.factors.precipitation}%`;
-      
-//       const windElement = cardClone.querySelector('.hourly-wind');
-//       windElement.textContent = useMetricHourly
-//           ? `${hourlyData.factors.wind_speed.kmh} km/h`
-//           : `${hourlyData.factors.wind_speed.mph} mph`;
-
-//       cardClone.querySelector('.hourly-humidity').textContent = `${hourlyData.factors.humidity}%`;
-//       cardClone.querySelector('.hourly-uv').textContent = `UV: ${hourlyData.factors.uv_index}`;
-      
-//       // Set pollen information
-//       const pollenText = getPollenLevelText(hourlyData.factors.pollen);
-//       cardClone.querySelector('.hourly-pollen').textContent = pollenText;
-
-//       // Set ratings and confidence scores
-//       const runningRating = cardClone.querySelector('.running .hourly-rating-text');
-//       const bikingRating = cardClone.querySelector('.biking .hourly-rating-text');
-//       const runningConfidence = cardClone.querySelector('.running .hourly-confidence');
-//       const bikingConfidence = cardClone.querySelector('.biking .hourly-confidence');
-      
-//       runningRating.textContent = hourlyData.running.rating;
-//       runningRating.className = `hourly-rating-text ${hourlyData.running.rating.toLowerCase()}`;
-//       runningConfidence.textContent = `${hourlyData.running.confidence}%`;
-      
-//       bikingRating.textContent = hourlyData.biking.rating;
-//       bikingRating.className = `hourly-rating-text ${hourlyData.biking.rating.toLowerCase()}`;
-//       bikingConfidence.textContent = `${hourlyData.biking.confidence}%`;
-
-//       hourlyContainer.appendChild(cardClone);
-//   }
-// }
 async function displayHourlyForecast(lat, lng) {
   const hourlyContainer = document.getElementById("hourly-container");
   if (!hourlyContainer) return;
@@ -1268,175 +1095,8 @@ async function displayHourlyForecast(lat, lng) {
   } catch (error) {
     console.error("Error fetching hourly forecast:", error);
     
-    // Fallback to mock data if API fails
-    console.log("Using fallback mock data for hourly forecast");
-    hourlyContainer.innerHTML = '';
-    
-    const now = new Date();
-    const currentHour = now.getHours();
-    
-    for (let i = 0; i < 5; i++) {
-        const hourlyData = generateHourlyMockData(lat, lng, currentHour + (i * 3), now); // 3-hour intervals
-        
-        const hourlyTemplate = document.getElementById("hourly-card-template");
-        const cardClone = hourlyTemplate.content.cloneNode(true);
-        const card = cardClone.querySelector('.hourly-card');
-
-        // Set time (3-hour intervals)
-        const hour = (currentHour + (i * 3)) % 24;
-        const timeString = formatHourString(hour);
-        cardClone.querySelector('.hourly-time').textContent = timeString;
-
-        // Set weather info and other elements (same as before)
-        cardClone.querySelector('.hourly-desc').textContent = hourlyData.weather_description;
-        cardClone.querySelector('.hourly-weather-icon').src =
-            `https://openweathermap.org/img/wn/${hourlyData.weather_icon}@2x.png`;
-
-        // Store temperature and wind values as data attributes
-        card.dataset.tempC = hourlyData.factors.temperature.celsius;
-        card.dataset.tempF = hourlyData.factors.temperature.fahrenheit;
-        card.dataset.windKmh = hourlyData.factors.wind_speed.kmh;
-        card.dataset.windMph = hourlyData.factors.wind_speed.mph;
-
-        // Set temperature using hourly toggle state
-        const tempElement = cardClone.querySelector('.hourly-temp');
-        tempElement.textContent = useMetricHourly
-            ? `${hourlyData.factors.temperature.celsius}°C`
-            : `${hourlyData.factors.temperature.fahrenheit}°F`;
-
-        // Set factors
-        cardClone.querySelector('.hourly-precip').textContent = `${hourlyData.factors.precipitation}%`;
-        
-        const windElement = cardClone.querySelector('.hourly-wind');
-        windElement.textContent = useMetricHourly
-            ? `${hourlyData.factors.wind_speed.kmh} km/h`
-            : `${hourlyData.factors.wind_speed.mph} mph`;
-
-        cardClone.querySelector('.hourly-humidity').textContent = `${hourlyData.factors.humidity}%`;
-        cardClone.querySelector('.hourly-uv').textContent = `UV: ~${hourlyData.factors.uv_index} (est.)`;
-        
-        // Set pollen information
-        const pollenText = getPollenLevelText(hourlyData.factors.pollen);
-        cardClone.querySelector('.hourly-pollen').textContent = `${pollenText} (est.)`;
-
-        // Set ratings and confidence scores
-        const runningRating = cardClone.querySelector('.running .hourly-rating-text');
-        const bikingRating = cardClone.querySelector('.biking .hourly-rating-text');
-        const runningConfidence = cardClone.querySelector('.running .hourly-confidence');
-        const bikingConfidence = cardClone.querySelector('.biking .hourly-confidence');
-        
-        runningRating.textContent = hourlyData.running.rating;
-        runningRating.className = `hourly-rating-text ${hourlyData.running.rating.toLowerCase()}`;
-        runningConfidence.textContent = `${hourlyData.running.confidence}%`;
-        
-        bikingRating.textContent = hourlyData.biking.rating;
-        bikingRating.className = `hourly-rating-text ${hourlyData.biking.rating.toLowerCase()}`;
-        bikingConfidence.textContent = `${hourlyData.biking.confidence}%`;
-
-        hourlyContainer.appendChild(cardClone);
-    }
+    showDataError(hourlyContainer, 'Hourly forecast', error);
   }
-}
-
-// Helper function to format hour string
-function formatHourString(hour) {
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const hour12 = hour % 12 || 12;
-  return `${hour12}:00 ${ampm}`;
-}
-
-// Update the generateHourlyMockData function to include pollen
-function generateHourlyMockData(lat, lng, hour, baseDate) {
-  const region = identifyRegion(lat);
-  
-  // Base temperature varies by hour and region
-  let baseTemp;
-  if (region.name === "Equatorial") {
-      baseTemp = 26 + Math.sin((hour - 6) * Math.PI / 12) * 4; // Varies 22-30°C
-  } else if (region.name === "Mid-Latitude") {
-      baseTemp = 18 + Math.sin((hour - 6) * Math.PI / 12) * 6; // Varies 12-24°C
-  } else {
-      baseTemp = 8 + Math.sin((hour - 6) * Math.PI / 12) * 3; // Varies 5-11°C
-  }
-  
-  const tempC = Math.round(baseTemp);
-  const tempF = Math.round((tempC * 9/5) + 32);
-  
-  // Other factors with hourly variation
-  const precipitation = Math.max(0, Math.round(15 + Math.sin(hour * Math.PI / 8) * 10));
-  const windKmh = Math.round(10 + Math.cos(hour * Math.PI / 6) * 8);
-  const windMph = Math.round(windKmh * 0.621371);
-  const humidity = Math.round(50 + Math.sin(hour * Math.PI / 12) * 20);
-  const uvIndex = Math.max(0, Math.round(6 * Math.sin((hour - 6) * Math.PI / 12)));
-  
-  // Generate pollen data - varies by hour, season, and region
-  let basePollen;
-  if (region.name === "Equatorial") {
-      basePollen = 60; // Generally higher pollen in tropical areas
-  } else if (region.name === "Mid-Latitude") {
-      basePollen = 40; // Moderate pollen levels
-  } else {
-      basePollen = 20; // Lower pollen in polar regions
-  }
-  
-  // Pollen varies by hour (typically higher in morning and evening)
-  const hourlyPollenMultiplier = 0.8 + 0.4 * Math.sin((hour - 6) * Math.PI / 12);
-  const pollen = Math.max(0, Math.round(basePollen * hourlyPollenMultiplier + (Math.random() - 0.5) * 20));
-  
-  // Weather description and icon based on conditions
-  let weatherDesc, weatherIcon;
-  if (precipitation > 30) {
-      weatherDesc = "Light rain";
-      weatherIcon = "10d";
-  } else if (precipitation > 15) {
-      weatherDesc = "Partly cloudy";
-      weatherIcon = "02d";
-  } else {
-      weatherDesc = "Clear sky";
-      weatherIcon = "01d";
-  }
-  
-  // Calculate ratings and confidence scores (pollen affects ratings)
-  const runningRating = tempC >= 15 && tempC <= 25 && precipitation <= 20 && pollen <= 60 ? "Good" :
-                       (tempC >= 10 && tempC <= 30 && precipitation <= 40 && pollen <= 100) ? "Moderate" : "Bad";
-  const bikingRating = tempC >= 12 && tempC <= 28 && precipitation <= 15 && windKmh <= 20 && pollen <= 80 ? "Good" :
-                      (tempC >= 5 && tempC <= 35 && precipitation <= 30 && windKmh <= 30 && pollen <= 120) ? "Moderate" : "Bad";
-  
-  // Generate confidence scores (lower confidence with high pollen)
-  const pollenPenalty = Math.max(0, (pollen - 50) / 100 * 10); // Reduce confidence for high pollen
-  
-  const runningConfidence = Math.max(30, Math.min(95,
-      (runningRating === "Good" ? Math.round(80 + Math.random() * 15) :
-       runningRating === "Moderate" ? Math.round(60 + Math.random() * 20) :
-       Math.round(30 + Math.random() * 30)) - pollenPenalty
-  ));
-  
-  const bikingConfidence = Math.max(30, Math.min(95,
-      (bikingRating === "Good" ? Math.round(80 + Math.random() * 15) :
-       bikingRating === "Moderate" ? Math.round(60 + Math.random() * 20) :
-       Math.round(30 + Math.random() * 30)) - pollenPenalty
-  ));
-  
-  return {
-      factors: {
-          temperature: { celsius: tempC, fahrenheit: tempF },
-          precipitation: precipitation,
-          wind_speed: { kmh: windKmh, mph: windMph },
-          humidity: humidity,
-          uv_index: uvIndex,
-          pollen: pollen
-      },
-      weather_description: weatherDesc,
-      weather_icon: weatherIcon,
-      running: { 
-          rating: runningRating, 
-          confidence: Math.round(runningConfidence)
-      },
-      biking: { 
-          rating: bikingRating, 
-          confidence: Math.round(bikingConfidence)
-      }
-  };
 }
 
 // Helper function to get pollen level text
@@ -1570,79 +1230,6 @@ function enableAssistant() {
   }
 }
 
-// async function handleAssistantMessage(message) {
-//   if (!message || message.trim() === "") return;
-
-//   const userInput = document.getElementById("user-input");
-//   const sendButton = document.getElementById("send-button");
-
-//   // Add user message to chat
-//   addUserMessage(message);
-
-//   // Clear input field
-//   if (userInput) userInput.value = "";
-
-//   // Disable input while processing
-//   if (userInput) userInput.disabled = true;
-//   if (sendButton) sendButton.disabled = true;
-
-//   // Add loading message
-//   const chatMessages = document.getElementById("chat-messages");
-//   const loadingMessageId = 'loading-message-' + Date.now();
-  
-//   const loadingMessage = document.createElement('div');
-//   loadingMessage.className = 'message assistant-message';
-//   loadingMessage.id = loadingMessageId;
-//   loadingMessage.textContent = 'Thinking...';
-  
-//   if (chatMessages) {
-//     chatMessages.appendChild(loadingMessage);
-//     chatMessages.scrollTop = chatMessages.scrollHeight;
-//   }
-
-//   try {
-//     // Call the AI assistant API
-//     const response = await chatWithAssistant(message, currentLocationInfo, currentForecast);
-    
-//     // Update the thinking message with the actual response
-//     const loadingMessageElement = document.getElementById(loadingMessageId);
-//     if (loadingMessageElement) {
-//       loadingMessageElement.textContent = response.response;
-//     } else {
-//       // Fallback - add a new message if we can't update the existing one
-//       addAssistantMessage(response.response);
-//     }
-//   } catch (error) {
-//     console.error("Error chatting with assistant:", error);
-    
-//     // Generate a fallback response using mock data
-//     const fallbackResponse = getMockAssistantResponse(message, {
-//       location: currentLocationInfo,
-//       forecast: currentForecast
-//     });
-    
-//     // Update the thinking message with the fallback response
-//     const loadingMessageElement = document.getElementById(loadingMessageId);
-//     if (loadingMessageElement) {
-//       loadingMessageElement.textContent = fallbackResponse;
-//     } else {
-//       // Fallback - add a new message if we can't update the existing one
-//       addAssistantMessage(fallbackResponse);
-//     }
-//   } finally {
-//     // Re-enable input
-//     if (userInput) {
-//       userInput.disabled = false;
-//       userInput.focus();
-//     }
-//     if (sendButton) sendButton.disabled = false;
-    
-//     // Scroll chat to bottom
-//     if (chatMessages) {
-//       chatMessages.scrollTop = chatMessages.scrollHeight;
-//     }
-//   }
-// }
 async function handleAssistantMessage(message) {
   if (!message || message.trim() === "") return;
 
@@ -1689,20 +1276,12 @@ async function handleAssistantMessage(message) {
   } catch (error) {
     console.error("Error chatting with assistant:", error);
     
-    // Generate a fallback response using mock data
-    const fallbackResponse = getMockAssistantResponse(message, {
-      location: currentLocationInfo,
-      forecast: currentForecast
-    });
-    
-    // Update the thinking message with the fallback response
+    const errorText = `The assistant could not be reached: ${error.message}`;
     const loadingMessageElement = document.getElementById(loadingMessageId);
     if (loadingMessageElement) {
-      const formattedResponse = formatAIResponse(fallbackResponse);
-      loadingMessageElement.innerHTML = formattedResponse;
+      loadingMessageElement.textContent = errorText;
     } else {
-      // Fallback - add a new message if we can't update the existing one
-      addAssistantMessage(fallbackResponse);
+      addAssistantMessage(errorText);
     }
   } finally {
     // Re-enable input
@@ -1955,176 +1534,3 @@ export {
   displayForecast,
   addAssistantMessage
 };
-
-//** Additional Helper Functions */
-//** Additional Utility Functions */
-// Analyze weather conditions to generate ratings for running and biking
-function analyzeConditions(factors, standardData) {
-  // Analyze each factor
-  const tempRating = analyzeTemperature(factors.temperature.celsius, standardData);
-  const precipRating = analyzePrecipitation(factors.precipitation, standardData);
-  const windRating = analyzeWindSpeed(factors.wind_speed.kmh, standardData);
-  const humidityRating = analyzeHumidity(factors.humidity, standardData);
-  const uvRating = analyzeUVIndex(factors.uv_index, standardData);
-  const pollenRating = analyzePollen(factors.pollen, standardData);
-
-  // Calculate running rating
-  const runningRatings = [tempRating, precipRating, windRating, humidityRating, uvRating, pollenRating];
-  const runningResult = calculateOverallRating(runningRatings);
-
-  // Biking is more sensitive to precipitation and wind
-  const bikingRatings = [
-    tempRating,
-    getRatingValue(precipRating) * 1.5, // Weight precipitation higher
-    getRatingValue(windRating) * 1.5,   // Weight wind higher
-    getRatingValue(humidityRating),
-    getRatingValue(uvRating),
-    getRatingValue(pollenRating)
-  ];
-  const bikingResult = calculateOverallRating(bikingRatings);
-
-  return {
-    running: runningResult,
-    biking: bikingResult
-  };
-}
-
-function analyzeTemperature(celsius, stdData) {
-  const good = stdData.temperature.good;
-  const moderate = stdData.temperature.moderate;
-
-  if (celsius >= good[0] && celsius <= good[1]) {
-    return "Good";
-  } else if (
-    (Array.isArray(moderate) && celsius >= moderate[0] && celsius <= moderate[1]) || 
-    (Array.isArray(moderate) && moderate.length > 2 && celsius >= moderate[2] && celsius <= moderate[3])
-  ) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function analyzePrecipitation(precip, stdData) {
-  const good = stdData.precipitation.good;
-  const moderate = stdData.precipitation.moderate;
-
-  if (precip <= good) {
-    return "Good";
-  } else if (precip <= moderate) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function analyzeWindSpeed(kmh, stdData) {
-  const good = stdData.wind_speed.good;
-  const moderate = stdData.wind_speed.moderate;
-
-  if (kmh <= good) {
-    return "Good";
-  } else if (kmh <= moderate) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function analyzeHumidity(humidity, stdData) {
-  const good = stdData.humidity.good;
-  const moderate = stdData.humidity.moderate;
-
-  if (humidity >= good[0] && humidity <= good[1]) {
-    return "Good";
-  } else if (humidity >= moderate[0] && humidity <= moderate[1]) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function analyzeUVIndex(uv, stdData) {
-  const good = stdData.uv_index.good;
-  const moderate = stdData.uv_index.moderate;
-
-  if (uv <= good) {
-    return "Good";
-  } else if (uv <= moderate) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function analyzePollen(pollen, stdData) {
-  const good = stdData.pollen.good;
-  const moderate = stdData.pollen.moderate;
-
-  if (pollen <= good) {
-    return "Good";
-  } else if (pollen <= moderate) {
-    return "Moderate";
-  } else {
-    return "Bad";
-  }
-}
-
-function getRatingValue(rating) {
-  switch (rating) {
-    case "Good": return 2;
-    case "Moderate": return 1;
-    case "Bad": return 0;
-    default: 
-      if (typeof rating === 'number') return rating;
-      return 1;
-  }
-}
-
-function calculateOverallRating(ratings) {
-  // Convert string ratings to numerical values if needed
-  const values = ratings.map(rating => {
-    if (typeof rating === 'string') {
-      return getRatingValue(rating);
-    }
-    return rating;
-  });
-
-  // Calculate total
-  const total = values.reduce((sum, val) => sum + val, 0);
-
-  // Calculate maximum possible score (if all factors were "Good")
-  const maxPossible = values.length * 2;
-
-  // Calculate confidence percentage
-  const percentage = (total / maxPossible) * 100;
-
-  // Determine overall rating
-  let rating;
-  if (percentage >= 75) {
-    rating = "Good";
-  } else if (percentage >= 40) {
-    rating = "Moderate";
-  } else {
-    rating = "Bad";
-  }
-
-  return {
-    rating: rating,
-    confidence: Math.round(percentage)
-  };
-}
-
-// Date helpers
-function getDayOfYear(date) {
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = date - start;
-  const oneDay = 1000 * 60 * 60 * 24;
-  return Math.floor(diff / oneDay);
-}
-
-function formatTimeString(hourDecimal) {
-  const hour = Math.floor(hourDecimal);
-  const minute = Math.floor((hourDecimal - hour) * 60);
-  return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} local`;
-}

@@ -43,7 +43,6 @@ RunBiX/
 │   │   └── app.css
 │   ├── utils/                   # Frontend utilities
 │   │   ├── apiClient.js         # API client for backend
-│   │   └── mockData.js          # Mock data for testing
 │   └── index.js                 # Entry point
 │
 ├── tests/                       # Tests

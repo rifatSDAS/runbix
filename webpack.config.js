@@ -158,8 +158,7 @@ module.exports = (env, argv) => {
             alias: {
                 '@': path.resolve(__dirname, 'src'),
                 'utils': path.resolve(__dirname, 'src/utils'),
-                'styles': path.resolve(__dirname, 'src/styles'),
-                'mockData': path.resolve(__dirname, 'src/utils/mockData.js')
+                'styles': path.resolve(__dirname, 'src/styles')
             }
         }
     };
