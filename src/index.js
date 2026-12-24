@@ -18,6 +18,7 @@ import { createDemoForecast, getMockAssistantResponse } from './utils/mockData';
 
 // Import routing component
 import { RoutePlanner } from './components/routing/RoutePlanner';
+import { isPickingRoutePoint } from './components/routing/aiStart';
 
 // Fix Leaflet default icon issue
 import icon from 'leaflet/dist/images/marker-icon.png';
@@ -288,6 +289,8 @@ function initMap() {
 
   // Event Listeners for map
   map.on('click', function (e) {
+    // A click that picks a route point must not change the selected location.
+    if (isPickingRoutePoint(map)) return;
     updateLocationInfo(e.latlng.lat, e.latlng.lng);
   });
 

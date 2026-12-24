@@ -746,7 +746,16 @@ def ai_plan_route():
         
         # If we have enough information, plan the route
         suggested_route = None
-        if parsed_request.get('start_point') and parsed_request.get('distance_km'):
+        route_error = None
+        if not parsed_request.get('start_point'):
+            route_error = "No start point. Pick a start point on the map, then ask again."
+        elif parsed_request.get('destination_error'):
+            route_error = parsed_request['destination_error']
+        elif not parsed_request.get('distance_km') and not parsed_request.get('end_point'):
+            route_error = "Say how far to go (for example '10km') or name a destination."
+        if route_error:
+            app.logger.warning(f"AI route not planned: {route_error}")
+        else:
             # Generate a round-trip loop or point-to-point route
             start = tuple(parsed_request['start_point'])
             distance_km = parsed_request.get('distance_km') or 10.0
@@ -810,10 +819,14 @@ def ai_plan_route():
                                         f"Retry succeeded: {retry_result.get('distance_km', 0):.2f} km"
                                     )
                 else:
-                    app.logger.warning(f"Route generation failed: {route_result.get('error')}")
-            except Exception as route_error:
-                app.logger.error(f"Exception during route generation: {str(route_error)}")
-                # Don't fail the entire request, just don't include suggested_route
+                    route_error = route_result.get('error') or "Routing failed"
+                    app.logger.warning(f"Route generation failed: {route_error}")
+            except Exception as exc:
+                route_error = redact_secrets(str(exc)) or "Routing failed"
+                app.logger.error(f"Exception during route generation: {route_error}")
+
+        if suggested_route is None and route_error:
+            suggested_route = {"error": route_error}
         
         # Generate AI explanation
         explanation_prompt = f"""Based on this route request: "{user_message}"

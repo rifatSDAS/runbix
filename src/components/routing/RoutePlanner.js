@@ -10,6 +10,13 @@ import polyline from 'polyline';
 import { RouteEditor } from './RouteEditor';
 import { ElevationProfile } from './ElevationProfile';
 import { RouteExporter } from './RouteExporter';
+import { resolveAIStart, NO_START_MESSAGE } from './aiStart';
+
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
 
 export class RoutePlanner {
     constructor(map, apiClient) {
@@ -277,8 +284,10 @@ export class RoutePlanner {
     }
     
     pickPointOnMap(type) {
-        // Enable map click to pick point
+        // Enable map click to pick point. The flag keeps this click from
+        // changing the selected location (see the map click handler in index.js).
         this.map.getContainer().style.cursor = 'crosshair';
+        this.map._routePicking = true;
         
         const clickHandler = (e) => {
             const lat = e.latlng.lat.toFixed(6);
@@ -302,6 +311,7 @@ export class RoutePlanner {
             
             // Remove click handler
             this.map.off('click', clickHandler);
+            this.map._routePicking = false;
             this.map.getContainer().style.cursor = '';
         };
         
@@ -356,6 +366,7 @@ export class RoutePlanner {
     
     pickWaypointOnMap(index) {
         this.map.getContainer().style.cursor = 'crosshair';
+        this.map._routePicking = true;
         
         const clickHandler = (e) => {
             const lat = e.latlng.lat.toFixed(6);
@@ -369,6 +380,7 @@ export class RoutePlanner {
             this.addMarker(e.latlng, `WP${index + 1}`, 'blue');
             
             this.map.off('click', clickHandler);
+            this.map._routePicking = false;
             this.map.getContainer().style.cursor = '';
         };
         
@@ -510,7 +522,7 @@ export class RoutePlanner {
         `).join('');
     }
     
-    clearRoute() {
+    clearRoute(keepStart = false) {
         // Disable route editing if active
         if (this.routeEditor && this.routeEditor.isEditing) {
             this.routeEditor.disableEditing();
@@ -527,9 +539,10 @@ export class RoutePlanner {
             this.routeLayer = null;
         }
         
-        // Remove markers
-        this.markers.forEach(m => this.map.removeLayer(m));
-        this.markers = [];
+        // Remove markers (keep the Start marker when keepStart is set)
+        const keep = keepStart ? this.markers.filter(m => m.options.title === 'Start') : [];
+        this.markers.filter(m => !keep.includes(m)).forEach(m => this.map.removeLayer(m));
+        this.markers = keep;
         
         // Hide elevation profile
         if (this.elevationProfile) {
@@ -543,9 +556,11 @@ export class RoutePlanner {
         }
         
         // Clear inputs
-        document.getElementById('start-point').value = '';
-        document.getElementById('start-lat').value = '';
-        document.getElementById('start-lon').value = '';
+        if (!keepStart) {
+            document.getElementById('start-point').value = '';
+            document.getElementById('start-lat').value = '';
+            document.getElementById('start-lon').value = '';
+        }
         document.getElementById('end-point').value = '';
         document.getElementById('end-lat').value = '';
         document.getElementById('end-lon').value = '';
@@ -788,6 +803,20 @@ export class RoutePlanner {
             return;
         }
         
+        // Always start from the Start Point field, else the selected location.
+        const start = resolveAIStart(
+            {
+                lat: document.getElementById('start-lat').value,
+                lon: document.getElementById('start-lon').value
+            },
+            window.currentLocationInfo
+        );
+        if (!start) {
+            responseDiv.style.display = 'block';
+            responseDiv.innerHTML = `<div class="ai-error">${NO_START_MESSAGE}</div>`;
+            return;
+        }
+
         try {
             // Show loading state
             aiButton.disabled = true;
@@ -795,8 +824,14 @@ export class RoutePlanner {
             responseDiv.style.display = 'block';
             responseDiv.innerHTML = '<div class="ai-loading">Analyzing your request and weather conditions...</div>';
             
-            // Get current location and weather data
-            const locationInfo = this.getCurrentLocationInfo();
+            // An AI request replaces the manual route; the start point stays.
+            this.clearRoute(true);
+            this.addMarker(L.latLng(start.lat, start.lon), 'Start', 'green');
+            document.getElementById('start-point').value = `${start.lat.toFixed(6)}, ${start.lon.toFixed(6)}`;
+            document.getElementById('start-lat').value = start.lat;
+            document.getElementById('start-lon').value = start.lon;
+
+            const locationInfo = { lat: start.lat, lon: start.lon, name: start.name };
             const forecastData = this.getCurrentForecastData();
             
             console.log('Sending to AI:', { input, locationInfo, forecastData });
@@ -826,7 +861,11 @@ export class RoutePlanner {
             
         } catch (error) {
             console.error('AI route planning error:', error);
-            responseDiv.innerHTML = `<div class="ai-error">${error.message}</div>`;
+            responseDiv.textContent = '';
+            const errDiv = document.createElement('div');
+            errDiv.className = 'ai-error';
+            errDiv.textContent = error.message;
+            responseDiv.appendChild(errDiv);
         } finally {
             // Reset button
             aiButton.disabled = false;
@@ -843,20 +882,19 @@ export class RoutePlanner {
         // Brief confirmation message only
         if (ai_explanation && ai_explanation.length < 150) {
             html += `<div class="ai-explanation-brief">
-                ${ai_explanation}
+                ${escapeHtml(ai_explanation)}
             </div>`;
         }
         
         // Route Status
         if (suggested_route) {
             if (suggested_route.error) {
-                html += `<div class="ai-route-status error">⚠️ Route generation failed: ${suggested_route.error}</div>`;
-                html += `<div class="ai-hint">💡 Click "Calculate Route" button below to manually plan the route</div>`;
+                html += `<div class="ai-route-status error">⚠️ Route generation failed: ${escapeHtml(suggested_route.error)}</div>`;
             } else {
                 html += `<div class="ai-route-status success">✅ Route displayed on map (${suggested_route.distance_km?.toFixed(2) || 'N/A'} km)</div>`;
             }
         } else {
-            html += `<div class="ai-route-status info">ℹ️ Route parameters have been set. Click "Calculate Route" button below to generate the route.</div>`;
+            html += `<div class="ai-route-status error">⚠️ No route was returned.</div>`;
         }
         
         html += '</div>';
@@ -885,31 +923,20 @@ export class RoutePlanner {
             
             // Add marker
             this.addMarker(L.latLng(lat, lon), 'Start', 'green');
-            
-            // For round trips, if no end point specified, set it to start point
-            if (parsedRequest.round_trip && (!parsedRequest.end_point || parsedRequest.end_point.length === 0)) {
-                console.log('Round trip detected, setting end point to start point');
-                parsedRequest.end_point = [lat, lon];
-            }
         }
         
-        // Set end point if available (for round trips, this might be same as start)
-        if (parsedRequest.end_point && parsedRequest.end_point.length === 2) {
-            const [lat, lon] = parsedRequest.end_point;
+        // A loop ends at the start point: leave End empty so it can be picked by hand.
+        // Only a named destination is written to the End Point.
+        const start = parsedRequest.start_point;
+        const end = parsedRequest.end_point;
+        const isLoop = !end || end.length !== 2 ||
+            (start && end[0] === start[0] && end[1] === start[1]);
+        if (!isLoop) {
+            const [lat, lon] = end;
             document.getElementById('end-lat').value = lat;
             document.getElementById('end-lon').value = lon;
             document.getElementById('end-point').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-            
-            console.log('Set end point:', lat, lon);
-            
-            // Add end marker only if it's different from start (visual clarity)
-            const startLat = document.getElementById('start-lat').value;
-            const startLon = document.getElementById('start-lon').value;
-            if (lat.toString() !== startLat || lon.toString() !== startLon) {
-                this.addMarker(L.latLng(lat, lon), 'End', 'red');
-            }
-        } else {
-            console.log('No end point in parsed request');
+            this.addMarker(L.latLng(lat, lon), 'End', 'red');
         }
     }
     

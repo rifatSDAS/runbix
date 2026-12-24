@@ -497,6 +497,9 @@ Output:"""
                 from .map_service import MapService
                 map_svc = MapService()
                 geo_results = map_svc.geocode(parsed_data['destination'])
+                if not geo_results:
+                    result['destination_error'] = (
+                        f"Could not find the destination '{parsed_data['destination']}'.")
                 if geo_results:
                     dest_lat = geo_results[0].get('lat')
                     dest_lon = geo_results[0].get('lon')
@@ -509,6 +512,8 @@ Output:"""
                         )
             except Exception as geo_err:
                 self.logger.warning(f"Destination geocoding failed: {geo_err}")
+                result['destination_error'] = (
+                    f"Could not look up the destination '{parsed_data['destination']}'.")
 
         # Add elevation preference
         if parsed_data.get('elevation_preference'):
