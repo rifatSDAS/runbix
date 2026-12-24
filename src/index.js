@@ -15,6 +15,7 @@ import { getCurrentWeather, getWeatherForecast, getHourlyForecast, chatWithAssis
 
 
 // Import routing component
+import { PlaceSearchControl } from './components/map/PlaceSearch';
 import { RoutePlanner } from './components/routing/RoutePlanner';
 import { isPickingRoutePoint } from './components/routing/aiStart';
 import { buildChatContext, hideSelectLocationHint } from './utils/chatContext';
@@ -35,12 +36,10 @@ function loadCSS(url) {
 document.addEventListener('DOMContentLoaded', () => {
   loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
   loadCSS('https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css');
-  loadCSS('https://unpkg.com/leaflet-search@3.0.5/dist/leaflet-search.min.css');
 });
 
 // Import Leaflet plugins after loading the CSS
 import 'leaflet-draw';
-import 'leaflet-search';
 
 
 //** Global Variables and Core Initialization Functions */
@@ -359,61 +358,12 @@ function initRoutingPlanner() {
 
 //** Map Helper Functions */
 function addSearchControl() {
-  try {
-    // Check if L.Control.Search is available
-    if (typeof L.Control.Search === "function") {
-      const searchControl = new L.Control.Search({
-        url: "https://nominatim.openstreetmap.org/search?format=json&q={s}",
-        jsonpParam: "json_callback",
-        propertyName: "display_name",
-        propertyLoc: ["lat", "lon"],
-        marker: L.circleMarker([0, 0], {
-          radius: 8,
-          color: "#3498db",
-          fillColor: "#3498db",
-          fillOpacity: 0.8,
-        }),
-        autoCollapse: true,
-        autoType: false,
-        minLength: 2,
-        moveToLocation: function (latlng, title, map) {
-          map.setView(latlng, 10);
-          updateLocationInfo(latlng.lat, latlng.lng);
-        },
-      });
-      map.addControl(searchControl);
-      console.log("Leaflet search plugin initialized");
-    } else {
-      // Dynamically load Leaflet.Search if not available
-      const script = document.createElement("script");
-      script.src =
-        "https://unpkg.com/leaflet-search@3.0.5/dist/leaflet-search.src.js";
-      script.onload = () => {
-        if (typeof L.Control.Search === "function") {
-          const searchControl = new L.Control.Search({
-            url: "https://nominatim.openstreetmap.org/search?format=json&q={s}",
-            jsonpParam: "json_callback",
-            propertyName: "display_name",
-            propertyLoc: ["lat", "lon"],
-            marker: L.circleMarker([0, 0], { radius: 8 }),
-            autoCollapse: true,
-            autoType: false,
-            minLength: 2,
-            moveToLocation: function (latlng, title, map) {
-              map.setView(latlng, 10);
-              updateLocationInfo(latlng.lat, latlng.lng);
-            },
-          });
-          map.addControl(searchControl);
-          console.log("Leaflet search plugin loaded dynamically");
-        }
-      };
-      document.head.appendChild(script);
-      console.log("Attempting to load Leaflet search plugin dynamically");
-    }
-  } catch (error) {
-    console.warn("Could not initialize Leaflet search plugin:", error);
-  }
+  new PlaceSearchControl({
+    onSelect: (latlng) => {
+      map.setView(latlng, 10);
+      updateLocationInfo(latlng.lat, latlng.lng);
+    },
+  }).addTo(map);
 }
 
 function initWeatherLayers() {
@@ -1374,8 +1324,7 @@ function loadLeafletCSS() {
   // Define the CSS files to load
   const cssFiles = [
     'https://unpkg.com/leaflet@1.9.3/dist/leaflet.css',
-    'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css',
-    'https://unpkg.com/leaflet-search@3.0.2/dist/leaflet-search.min.css'
+    'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css'
   ];
   
   // Create link elements for each CSS file

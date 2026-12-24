@@ -2271,3 +2271,14 @@ footer {
     font-size: 0.9rem;
     border-radius: 4px;
 }
+
+/* Place search (Nominatim) */
+.place-search { background: #fff; padding: 4px; width: 260px; max-width: 70vw; }
+.place-search-form { display: flex; gap: 4px; }
+.place-search-input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #bbb; border-radius: 3px; }
+.place-search-button { border: 1px solid #bbb; background: #f4f4f4; border-radius: 3px; cursor: pointer; }
+.place-search-results { list-style: none; margin: 4px 0 0; padding: 0; max-height: 200px; overflow-y: auto; font-size: 12px; }
+.place-search-results li { padding: 4px 6px; cursor: pointer; border-top: 1px solid #eee; }
+.place-search-results li:hover, .place-search-results li:focus { background: #eef5ff; }
+.place-search-results .place-search-message { cursor: default; color: #666; }
+.place-search-attribution { font-size: 10px; color: #555; margin-top: 4px; }

@@ -1,0 +1,31 @@
+import { createRateLimiter, searchPlaces, NOMINATIM_URL, ATTRIBUTION_HTML } from '../../src/components/map/placeSearchCore';
+
+describe('place search', () => {
+  test('requests are spaced at least one second apart', async () => {
+    let clock = 0;
+    const sleeps = [];
+    const limiter = createRateLimiter(1000, () => clock, async (ms) => { sleeps.push(ms); clock += ms; });
+    const starts = [];
+    await Promise.all([1, 2, 3].map(() => limiter(async () => { starts.push(clock); })));
+    expect(starts).toEqual([0, 1000, 2000]);
+  });
+
+  test('searchPlaces sends one request per call to Nominatim with the encoded query', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({ ok: true, json: async () => [{ lat: '1', lon: '2' }] });
+    const limiter = createRateLimiter(0);
+    const out = await searchPlaces('São Paulo & co', limiter, fetchFn);
+    expect(out).toHaveLength(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn.mock.calls[0][0]).toBe(`${NOMINATIM_URL}?format=json&limit=5&q=${encodeURIComponent('São Paulo & co')}`);
+  });
+
+  test('HTTP errors reject', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({ ok: false, status: 429 });
+    await expect(searchPlaces('x', createRateLimiter(0), fetchFn)).rejects.toThrow('429');
+  });
+
+  test('attribution names Nominatim and OpenStreetMap', () => {
+    expect(ATTRIBUTION_HTML).toMatch(/Nominatim/);
+    expect(ATTRIBUTION_HTML).toMatch(/OpenStreetMap/);
+  });
+});

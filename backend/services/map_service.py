@@ -2,6 +2,27 @@ import requests
 import json
 from typing import Dict, Any, List, Optional
 import os
+import threading
+import time
+
+# Nominatim allows at most one request per second. The lock and timestamp are
+# shared by every MapService instance in the process.
+_MIN_INTERVAL = 1.0
+_throttle_lock = threading.Lock()
+_last_request = 0.0
+_REQUEST_TIMEOUT = 10
+
+DEFAULT_USER_AGENT = "RunBiX/1.0 (+https://github.com/rifatSDAS/runbix)"
+
+
+def _throttle():
+    """Block until at least one second has passed since the last Nominatim call."""
+    global _last_request
+    with _throttle_lock:
+        wait = _MIN_INTERVAL - (time.monotonic() - _last_request)
+        if wait > 0:
+            time.sleep(wait)
+        _last_request = time.monotonic()
 
 class MapService:
     """Service for handling map-related operations"""
@@ -10,12 +31,17 @@ class MapService:
         # OpenStreetMap Nominatim API base URL for geocoding
         self.geocoding_url = "https://nominatim.openstreetmap.org/search"
         self.reverse_geocoding_url = "https://nominatim.openstreetmap.org/reverse"
-        # User-Agent is required for Nominatim API
+        # Nominatim requires an identifying User-Agent. Override with
+        # NOMINATIM_USER_AGENT to name your own deployment.
         self.headers = {
-            "User-Agent": "RunBiX/1.0",
+            "User-Agent": os.getenv("NOMINATIM_USER_AGENT") or DEFAULT_USER_AGENT,
             "Accept": "application/json"
         }
     
+    def _get(self, url: str, params: Dict[str, Any]):
+        _throttle()
+        return requests.get(url, params=params, headers=self.headers, timeout=_REQUEST_TIMEOUT)
+
     def geocode(self, location_name: str) -> List[Dict[str, Any]]:
         """
         Convert a location name to coordinates
@@ -32,7 +58,7 @@ class MapService:
             "limit": 5  # Limit results
         }
         
-        response = requests.get(self.geocoding_url, params=params, headers=self.headers)
+        response = self._get(self.geocoding_url, params)
         response.raise_for_status()
         
         return response.json()
@@ -55,7 +81,7 @@ class MapService:
             "zoom": 16  # Higher zoom means more detailed address
         }
         
-        response = requests.get(self.reverse_geocoding_url, params=params, headers=self.headers)
+        response = self._get(self.reverse_geocoding_url, params)
         response.raise_for_status()
         
         data = response.json()
