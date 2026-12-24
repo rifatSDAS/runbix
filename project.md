@@ -22,8 +22,6 @@ RunBiX/
 ├── public/                      # Static files
 │   ├── assets/                  # Images and other assets
 │   │   ├── RunBiX_Dashboard.png
-│   │   ├── RunBiX_logo.png
-│   │   └── RunBiX_logoX.png
 │   ├── favicon.ico
 │   └── index.html               # Main HTML template
 │

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/assets/runbix-logo-dark-background.svg">
+    <img src="public/assets/runbix-logo-light-background.svg" alt="RunBiX" width="320">
+  </picture>
+</p>
+
 # RunBiX
 
 RunBiX is a web app that rates the weather for running and biking at any point on a map, plans routes, and has an AI assistant that answers questions about the forecast. Repository: <https://github.com/rifatSDAS/runbix>
