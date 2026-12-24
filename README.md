@@ -1,154 +1,118 @@
-# Run & Bike Weather Forecast App
+# RunBiX
 
-RunBiX is a web application that provides location-based weather forecasts specifically optimized for running and biking activities.
-It analyzes weather conditions to provide personalized recommendations based on your location and climate zone.
+RunBiX is a web app that rates the weather for running and biking at any point on a map, plans routes, and has an AI assistant that answers questions about the forecast. Repository: <https://github.com/rifatSDAS/runbix>
 
 ## Features
 
-### Weather & Forecasting
-- **Interactive Map**: Select locations and draw routes using Leaflet.js
-- **AI Assistant**: Get personalized advice for your running and biking plans
-- **Customizable Units**: Toggle between metric (°C, km/h) and imperial (°F, mph) units
-- **Comprehensive Factors**: Analyze temperature, precipitation, wind speed, humidity, and UV index
-- **Climate Analysis**: Automatically identifies climate regions (Equatorial, Mid-Latitude, Polar)
-- **Activity Ratings**: Rates conditions as Good, Moderate, or Bad for running and biking
-- **Forecast Analysis**: Get 7-day forecasts with color-coded indications for running and biking conditions
-- **5-Day Forecast**: Detailed forecast with activity-specific ratings
-- **Hourly Forecasts**: Fine-grained hourly predictions
-- **Astronomical Information**: Sun and moon data for your selected location
+- **Map**: Leaflet map with OpenStreetMap, satellite, topographic and OpenTopoMap base layers, and OpenWeather overlays (temperature, clouds, precipitation, wind, pressure). Click the map or search for a place to pick a location.
+- **Current weather**: temperature, wind, humidity, visibility, sunrise and sunset in the location's local time, with Good / Moderate / Bad ratings for running and biking.
+- **3-hourly forecast**: the next five 3-hour slots, each rated.
+- **5-day forecast**: one rated entry per day.
+- **Ratings**: temperature, precipitation chance, wind, humidity and UV are compared with limits for the climate zone (Equatorial, Mid-Latitude or Polar, chosen from latitude). Biking weights rain and wind more. A Bad factor stops the overall rating from being Good. Pollen is scored only if a measured value is supplied; the app does not estimate it.
+- **Units**: metric or imperial, switchable per panel.
+- **Route planner** (needs an OpenRouteService key): road running, trail running, road biking, mountain biking and gravel biking; start, end and waypoints picked on the map; editing by dragging; elevation profile with gain and loss; export as GPX, KML or GeoJSON; routes saved in the browser (local storage).
+- **AI assistant**: chat about the conditions. Every message carries the location, local time, sunrise and sunset, the 3-hourly and 5-day forecasts with their ratings, and the current route if one is drawn. If you ask for the best time, the reply always names a slot from that forecast.
+- **AI route planning**: type "20 km bike loop heading east" or "run to the old town"; the AI extracts activity, distance, direction and destination, and the backend plans the route.
+- **Claude plugin** in `plugin/` (see below).
 
-### Route Planning (NEW!)
-- **Activity-Specific Routing**: Plan routes for road running, trail running, road biking, mountain biking, and gravel biking
-- **Interactive Route Planning**: Click to pick start/end points and add waypoints on the map
-- **Routing API**: OpenRouteService (API key required, 2000 req/day, elevation data, activity-specific profiles)
-- **Route Editing**: Drag waypoints to modify routes, add/remove intermediate points
-- **Elevation Profiles**: Visual elevation charts with gain/loss statistics
-- **Turn-by-Turn Directions**: Detailed navigation instructions
-- **Route Export**: Download routes as GPX, KML, or GeoJSON for Garmin/Strava/etc.
-- **Save Routes**: Store favorite routes locally and load them anytime
-- **Route Optimization**: Automatically find the best waypoint order
+## Setup
 
-## Project Structure
-
-The application is built with:
-
-- **Backend**: Python Flask API
-- **Frontend**: JavaScript with Webpack bundling
-- **Mapping**: Leaflet.js with draw functionality
-- **AI Assistant**: Local AI using Ollama with `llama3.2:1b` model
-- **Weather Data**: OpenWeatherMap API
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.8+
-- Node.js 14+
-- OpenWeather API key
-- Ollama (for AI assistant features)
-
-### Installation
-
-1. Clone the repository
+Requirements: Python 3.9+, Node.js 18+, an [OpenWeather](https://openweathermap.org/api) API key, and for routes an [OpenRouteService](https://openrouteservice.org/dev/#/signup) key.
 
 ```bash
-git clone https://github.com/yourusername/runbikx.git
+git clone https://github.com/rifatSDAS/runbix.git
 cd runbix
-```
-
-2. Set up Python environment
-
-```bash
 python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\\Scripts\\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-3. Install JavaScript dependencies
-
-```bash
 npm install
+cp .env.example .env             # then edit .env
 ```
 
-4. Create a `.env` file with your API keys
-
-```env
-FLASK_APP=backend/app.py
-FLASK_ENV=development
-OPENWEATHER_API_KEY=your_openweather_api_key
-OPENROUTE_API_KEY=your_openrouteservice_api_key
-OLLAMA_ENDPOINT=http://localhost:11434/api/generate
-OLLAMA_MODEL=llama3.2:1b
-```
-
-**Note**: Get a free OpenRouteService API key at <https://openrouteservice.org/dev/#/signup> (2000 requests/day). The API key is **required** for routing functionality.
-
-5. Set up Ollama for AI assistant
-
-Follow the instructions at https://ollama.com/ to install Ollama, then run:
-
-```bash
-ollama pull llama3.2:1b
-```
-
-### Running the App
-
-1. Start the application (backend and frontend)
+Run both servers:
 
 ```bash
 npm start
 ```
 
-This will launch both the Flask backend server and the Webpack development server.
+Open <http://localhost:8080>. The Flask API runs on port 5000. You can start them separately with `npm run server` and `npm run dev`.
 
-Or
+For production, `npm run build` writes the frontend to `dist/`, and the Flask app serves it (for example with `gunicorn backend.app:app` from the project root).
 
-2. Activate the Python virtual environment:
+Settings are read from `.env` (see [.env.example](.env.example)). `.env` is ignored by git; never commit it. API keys stay on the server and are masked in logs and error messages.
 
-2.1 On macOS/Linux:
+## AI providers
+
+Choose the provider with `AI_PROVIDER` in `.env`. The default is `ollama`. Chat and AI route planning use the same provider.
+
+| `AI_PROVIDER` | Needs in `.env` | Client and endpoint |
+| --- | --- | --- |
+| `ollama` (default) | `OLLAMA_API_URL`, `OLLAMA_MODEL` (optional `OLLAMA_FALLBACK_MODEL`, `OLLAMA_TIMEOUT`) | Local Ollama, `/api/generate` |
+| `openai` | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI-compatible client, `https://api.openai.com/v1` |
+| `gemini` | `GEMINI_API_KEY`, `GEMINI_MODEL` | OpenAI-compatible client, `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `grok` | `GROK_API_KEY`, `GROK_MODEL` | OpenAI-compatible client, `https://api.x.ai/v1` |
+| `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Official Anthropic SDK |
+
+- Model names are not built in. Set the one you want from the provider's current model list. If a key or model is missing, the API answers with HTTP 503 and a message naming the missing variable.
+- Optional `<PROVIDER>_BASE_URL` overrides the endpoint (for a proxy or a compatible server). `AI_TIMEOUT` (seconds, default 60) applies to cloud providers.
+- **Privacy**: with a cloud provider (`openai`, `gemini`, `grok`, `anthropic`) your question, the selected location, the forecast and your current route are sent to that company. With `ollama` they stay on your machine or network.
+
+For Ollama, install it from <https://ollama.com/> and pull a model, for example `ollama pull llama3.2:1b`.
+
+## Docker
+
+```bash
+cp .env.example .env             # add your keys
+docker compose up --build
+docker compose exec ollama ollama pull llama3.2:1b   # once, if you use ollama
+```
+
+The app is at <http://localhost:5000>. Compose starts the app and an Ollama container and points `OLLAMA_API_URL` at it. `.env` is passed at run time and is not copied into the image (`.dockerignore` excludes `.env` and `.git`). To use a cloud provider, set `AI_PROVIDER` and its key and model in `.env`. Ollama on CPU is slow; a small model is recommended.
+
+## Tests
 
 ```bash
 source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest        # backend, no network: AI providers use mocked clients
+npm test                # frontend (Jest)
+npm run build           # production build
 ```
 
-2.2 On Windows:
+## Estimated values
 
-```bash
-.venv\Scripts\activate
-```
+- **UV index is estimated**, not measured. It is computed from latitude, cloud cover, time of year and time of day (0 at night). The API marks it in `estimated_fields`.
+- **Pollen is not estimated.** It is used only when a measured value is supplied; the app has no pollen source.
+- **5-day forecast** entries are built from OpenWeather's 3-hour data (mid-day conditions, averaged wind and humidity), not a separate daily product.
+- **Running duration** is distance divided by a configured speed per activity (`data/routing_config.json`); biking uses the routing service's duration.
+- Ratings are a simple rule-based score against regional limits, not medical or safety advice. Check official warnings.
 
-Then, run the Flask app:
+## Known limits
 
-3. Start the Flask backend:
+- Forecast and ratings need the OpenWeather key; routing needs the OpenRouteService key (free tier quotas apply; the backend tracks a daily limit and caches routes for one hour).
+- The 3-hourly view covers 15 hours; the forecast covers 5 days.
+- Small local models (such as `llama3.2:1b`) can misparse route requests. A keyword parser fills gaps, and the best-time answer is checked against the forecast, but wording quality varies by model.
+- AI loop routes are built from generated waypoints and rescaled once if the distance is off by more than 15 %, so the length is approximate.
+- Saved routes live in the browser only.
+- No user accounts and no rate limiting on the API: put it behind a proxy before exposing it publicly. See the license section for tile and geocoding services with usage limits.
+- Network errors show a message in the panel; the app never shows made-up weather.
 
-```bash
-python backend/app.py
-```
+## Claude plugin
 
-4. In a separate terminal, start the frontend dev server:
+`plugin/` is a plugin for Claude (marketplace file in `.claude-plugin/marketplace.json`). It has two skills:
 
-```bash
-npm run dev
-```
+- **weather-check**: scores forecasts for running and biking with a local script (`score.py`, no network).
+- **plan-route**: creates GPX files; with an OpenRouteService key, an MCP server (`plugin/server/route_server.py`) returns routes that follow roads and trails.
 
-NOTE: Access the app at `http://localhost:8080`
+It has its own [README](plugin/README.md) and is Apache 2.0 licensed.
 
-### Building for Production
+## Credits
 
-```bash
-npm run build
-```
-
-The built files will be in `dist/` and can be served by the Flask app.
-
-## How It Works
-
-1. The app uses the user's location (either by browser geolocation or map selection) to determine the latitudinal position.
-2. Based on the latitude, it identifies the climatic zone (Equatorial, Mid-Latitude, or Polar).
-3. Weather forecasts are fetched from OpenWeather API for the selected location.
-4. The algorithm compares the forecast data with standard conditions for the specific latitudinal region.
-5. Conditions are rated as Good, Moderate, or Bad for running and biking activities with confidence percentages.
-6. The AI assistant provides personalized advice based on the forecast and user queries.
+- Weather data and weather map tiles: [OpenWeather](https://openweathermap.org/).
+- Routing and elevation: [openrouteservice.org](https://openrouteservice.org/) by HeiGIT.
+- Map data, base tiles and place search: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Other tiles: [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA, SRTM), Esri World Imagery and World Topo Map.
+- Libraries: Leaflet and its plugins, Turf.js, Bootstrap, Font Awesome, Flask.
 
 ## License
 
@@ -170,4 +134,4 @@ The code dependencies are permissively licensed, but several services this app c
 | `leaflet-editable` | WTFPL. Permissive, but some organizations do not accept it. |
 | `jsts` / `@turf/jsts` (pulled in by Turf) | EDL-1.0 OR EPL-1.0. EDL-1.0 is BSD-style, so this is fine. The npm license metadata is just not an SPDX name, so license scanners flag it. |
 | Llama 3.2 (default Ollama model in the docs) | Not shipped here, but you pull it yourself. It has its own [Community License](https://www.llama.com/llama3_2/license/) and acceptable use policy. Choose another model if that does not suit you. |
-| Cloud AI providers (OpenAI, Gemini, Grok, Anthropic) | Their API terms apply to you, including what they may do with the text you send. See the AI provider section of this README. |
+| Cloud AI providers (OpenAI, Gemini, Grok, Anthropic) | Their API terms apply to you, including what they may do with the text you send. See [AI providers](#ai-providers) and the privacy note there. |
