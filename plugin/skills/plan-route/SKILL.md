@@ -26,10 +26,28 @@ If the user asked for a road route or a set distance, say once that road-followi
 
 Create a waypoint file. Say before creating it that it is **not a road route**: it holds only the chosen points, and the user's device or app must calculate the way between them. Some devices will show straight lines instead.
 
-```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/waypoints_gpx.py" --name "River loop" --out river-loop.gpx \
-  --point="48.1371,11.5754,Start" --point="48.1500,11.5900,Bridge"
+Write the file yourself, following this template exactly:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RunBiX" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>River loop</name>
+    <desc>NOT A ROAD ROUTE. Waypoints only: your device or app must calculate the way between them.</desc>
+  </metadata>
+  <rte>
+    <name>River loop (waypoints only)</name>
+    <desc>NOT A ROAD ROUTE. Waypoints only: your device or app must calculate the way between them.</desc>
+    <rtept lat="48.137100" lon="11.575400"><name>Start</name></rtept>
+    <rtept lat="48.150000" lon="11.590000"><name>Bridge</name></rtept>
+  </rte>
+</gpx>
 ```
+
+- Use at least two points, in order. To make a loop, repeat the start as the last point.
+- Latitude is from -90 to 90 and longitude from -180 to 180. Check that they are not swapped.
+- In names, write `&amp;` for `&`, `&lt;` for `<` and `&gt;` for `>`.
+- Save it as a new file ending in `.gpx`. Do not replace an existing file.
 
 Do not add points to make the line look like a road, and do not state a route distance. Give the finished file to the user.
 

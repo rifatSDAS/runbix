@@ -121,7 +121,7 @@ npm run build           # production build
 
 The repository is also a Claude plugin marketplace (`.claude-plugin/marketplace.json`) with two plugins:
 
-- **runbix** (`plugin/`, [README](plugin/README.md)): skills only. `weather-check` scores forecasts for running and biking with a local script (`score.py`, no network). `plan-route` creates GPX files from waypoints. It starts no background program.
+- **runbix** (`plugin/`, [README](plugin/README.md)): skills only. `weather-check` scores forecasts for running and biking with the same rules as the app. `plan-route` creates GPX files from waypoints. It contains only instructions for Claude: no scripts and no background program.
 - **runbix-routes** (`plugin-routes/`, [README](plugin-routes/README.md)): a local route server (`route_server.py`, Python standard library only) that lets Claude Code plan GPX routes that follow roads and trails. It needs your own free OpenRouteService key and sends route points, activity and key to `api.heigit.org`.
 
 | Feature | Claude web chat | Cowork | Claude Code |

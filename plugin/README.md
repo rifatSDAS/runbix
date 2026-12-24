@@ -24,7 +24,7 @@ Temperature, chance of rain, wind, humidity, UV and pollen are each rated agains
 
 ## Data
 
-- Claude gets the forecast with the weather or search tools in your session. The two bundled Python scripts make no network calls, and the plugin starts no background program.
+- Claude gets the forecast with the weather or search tools in your session. The plugin contains only instructions for Claude: no scripts, no server and no background program.
 - GPX files are saved in your current project or working folder.
 
 License: Apache 2.0

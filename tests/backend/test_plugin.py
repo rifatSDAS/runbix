@@ -3,7 +3,6 @@ import importlib.util
 import io
 import json
 import os
-import random
 import subprocess
 import sys
 import urllib.error
@@ -13,8 +12,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "plugin/skills/weather-check/scripts"
-WAYPOINTS = ROOT / "plugin/skills/plan-route/scripts/waypoints_gpx.py"
+SKILLS = ROOT / "plugin/skills"
 SERVER = ROOT / "plugin-routes/server/route_server.py"
 NS = {"g": "http://www.topografix.com/GPX/1/1"}
 
@@ -31,98 +29,56 @@ def run(script, *args, stdin="", env=None):
                           capture_output=True, text=True, timeout=30)
 
 
-def score(lat, **period):
-    done = run(SCRIPTS / "score.py", stdin=json.dumps({"lat": lat, "periods": [period]}))
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)["periods"][0]
-
-
-@pytest.mark.parametrize("app_file, copy", [
-    ("backend/utils/forecast.py", "forecast.py"),
-    ("backend/utils/geo_utils.py", "geo_utils.py"),
-    ("data/standard_data.json", "standard_data.json"),
-])
-def test_plugin_copy_matches_app(app_file, copy):
-    # read_text() ignores CRLF/LF differences
-    assert (SCRIPTS / copy).read_text() == (ROOT / app_file).read_text()
-
-
-def test_main_plugin_starts_no_programs():
+def test_main_plugin_holds_no_programs():
     manifest = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text())
     assert not {"mcpServers", "hooks", "userConfig"} & set(manifest)
-    assert not (ROOT / "plugin/.mcp.json").exists()
+    files = [p for p in (ROOT / "plugin").rglob("*")
+             if p.is_file() and "__pycache__" not in p.parts]
+    assert {p.suffix for p in files} <= {".md", ".json", ".png", ""}
+    assert not any(p.read_bytes().startswith(b"#!") for p in files)
 
 
-def test_full_input_gives_the_app_score():
-    rules = load("plugin_forecast", SCRIPTS / "forecast.py")
-    standards = json.loads((SCRIPTS / "standard_data.json").read_text())
-    rng = random.Random(1)
-    periods, expected = [], []
-    for _ in range(300):
-        t, p, w = rng.uniform(-30, 45), rng.randint(0, 100), rng.uniform(0, 60)
-        h, u, n = rng.randint(0, 100), rng.uniform(0, 12), rng.randint(0, 300)
-        periods.append(dict(temp_c=t, precip_pct=p, wind_kmh=w, humidity=h, uv=u, pollen=n))
-        expected.append(dict(temperature={"celsius": t}, precipitation=p,
-                             wind_speed={"kmh": w}, humidity=h, uv_index=u, pollen=n))
-    for lat, zone in ((0, "Equatorial"), (-40, "Mid-Latitude"), (70, "Polar")):
-        done = run(SCRIPTS / "score.py", stdin=json.dumps({"lat": lat, "periods": periods}))
-        for got, factors in zip(json.loads(done.stdout)["periods"], expected, strict=True):
-            want = rules.analyze_conditions(factors, standards[zone])
-            assert {k: got[k] for k in want} == want
+def test_skill_limits_match_the_app():
+    text = (SKILLS / "weather-check/SKILL.md").read_text(encoding="utf-8")
+    zones = json.loads((ROOT / "data/standard_data.json").read_text())
+
+    def spans(v):
+        return ", or ".join(f"{v[i]} to {v[i + 1]}" for i in range(0, len(v), 2))
+
+    expected = []
+    for zone, data in zones.items():
+        for key, label in (("temperature", "Temperature °C"), ("precipitation", "Precipitation %"),
+                           ("wind_speed", "Wind km/h"), ("humidity", "Humidity %"),
+                           ("uv_index", "UV index"), ("pollen", "Pollen count")):
+            good, moderate = data[key]["good"], data[key]["moderate"]
+            cells = ([spans(good), spans(moderate)] if isinstance(good, list)
+                     else [f"up to {good}", f"up to {moderate}"])
+            expected.append(f"| {zone} | {label} | {cells[0]} | {cells[1]} |")
+    rows = [line for line in text.splitlines()
+            if line.startswith(tuple(f"| {zone} |" for zone in zones))]
+    assert rows == expected
 
 
-def test_missing_factors_are_left_out_and_named():
-    got = score(48, temp_c=15, precip_pct=0, wind_kmh=5)
-    assert got["running"] == {"rating": "Good", "confidence": 100}
-    assert got["missing"] == ["humidity", "uv_index", "pollen"]
+def test_skill_zones_and_example_match_the_app():
+    text = (SKILLS / "weather-check/SKILL.md").read_text(encoding="utf-8")
+    geo = load("app_geo_utils", ROOT / "backend/utils/geo_utils.py")
+    rules = load("app_forecast", ROOT / "backend/utils/forecast.py")
+    assert f"Up to {geo.EQUATORIAL_MAX_LAT} is Equatorial" in text
+    assert f"up to {geo.MID_LATITUDE_MAX_LAT} is Mid-Latitude" in text
+    standard = json.loads((ROOT / "data/standard_data.json").read_text())["Mid-Latitude"]
+    got = rules.analyze_conditions({
+        "temperature": {"celsius": 6}, "precipitation": 100, "wind_speed": {"kmh": 18},
+        "humidity": 86, "uv_index": 0}, standard)
+    assert got["running"] == {"rating": "Moderate", "confidence": 40}
+    assert got["biking"] == {"rating": "Bad", "confidence": 38}
+    assert "= 40%, Moderate" in text and "shown as 38%, Bad" in text
 
 
-@pytest.mark.parametrize("factor, value", [
-    ("temp_c", -20), ("precip_pct", 100), ("wind_kmh", 90),
-    ("humidity", 95), ("uv", 11), ("pollen", 500),
-])
-def test_any_bad_factor_prevents_good(factor, value):
-    good = dict(temp_c=15, precip_pct=0, wind_kmh=5, humidity=50, uv=1, pollen=0)
-    assert score(48, **good)["running"] == {"rating": "Good", "confidence": 100}
-    got = score(48, **{**good, factor: value})
-    assert len(got["limiting_factors"]) == 1
-    assert got["running"] == {"rating": "Moderate", "confidence": 83}
-    assert got["biking"]["rating"] == "Moderate"
-
-
-def test_moderate_factor_can_still_be_good():
-    got = score(48, temp_c=25, precip_pct=0, wind_kmh=5, humidity=50, uv=1, pollen=0)
-    assert got["running"] == {"rating": "Good", "confidence": 92}
-
-
-def test_units_agree():
-    a = score(48, temp_c=23, precip_pct=0, wind_kmh=18)
-    assert a == score(48, temp_f=73.4, precip_pct=0, wind_mph=11.185)
-    assert a == score(48, temp_c=23, precip_pct=0, wind_ms=5)
-
-
-@pytest.mark.parametrize("period", [
-    {"precip_pct": 0, "wind_kmh": 5},
-    {"temp_c": 10, "precip_pct": 120, "wind_kmh": 5},
-    {"temp_c": 10, "temp_f": 50, "precip_pct": 0, "wind_kmh": 5},
-    {"temp_c": 10, "precip_mm": 3, "wind_kmh": 5},
-    {"temp_c": "10", "precip_pct": 0, "wind_kmh": 5},
-])
-def test_bad_input_is_refused(period):
-    done = run(SCRIPTS / "score.py", stdin=json.dumps({"lat": 48, "periods": [period]}))
-    assert done.returncode == 1 and done.stderr.startswith("error:")
-
-
-def test_waypoint_file_is_labelled_and_never_overwrites(tmp_path):
-    out = tmp_path / "a.gpx"
-    args = ("--name", "A & <B>", "--out", str(out),
-            "--point=-33.9,151.2,Start", "--point=-33.8,151.3")
-    done = run(WAYPOINTS, *args)
-    assert done.returncode == 0, done.stderr
-    root = ET.parse(out).getroot()
+def test_waypoint_template_is_valid_gpx():
+    text = (SKILLS / "plan-route/SKILL.md").read_text(encoding="utf-8")
+    root = ET.fromstring(text.split("```xml\n")[1].split("```")[0].encode())
     assert "NOT A ROAD ROUTE" in root.find("g:metadata/g:desc", NS).text
     assert len(root.findall("g:rte/g:rtept", NS)) == 2 and not root.findall("g:trk", NS)
-    assert run(WAYPOINTS, *args).returncode == 1
 
 
 @pytest.fixture

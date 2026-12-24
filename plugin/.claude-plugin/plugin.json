@@ -1,7 +1,7 @@
 {
   "name": "runbix",
   "displayName": "RunBiX",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "repository": "https://github.com/rifatSDAS/runbix",
   "supportUrl": "https://github.com/rifatSDAS/runbix/issues",
   "description": "Scores the weather for running and biking, and creates GPX waypoint files for GPS devices.",
