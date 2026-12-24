@@ -58,7 +58,8 @@
   },
   "api_config": {
     "openrouteservice": {
-      "base_url": "https://api.openrouteservice.org",
+      "base_url": "https://api.heigit.org/openrouteservice",
+      "optimization_url": "https://api.heigit.org/vroom/v0",
       "daily_limit": 2000,
       "timeout": 30
     }

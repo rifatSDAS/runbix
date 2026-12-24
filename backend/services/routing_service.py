@@ -43,6 +43,8 @@ class RoutingService:
     def __init__(self):
         self.ors_api_key = os.getenv('OPENROUTE_API_KEY')
         self.ors_base_url = ROUTING_CONFIG['api_config']['openrouteservice']['base_url']
+        self.ors_optimization_url = ROUTING_CONFIG['api_config']['openrouteservice'].get(
+            'optimization_url', 'https://api.heigit.org/vroom/v0')
         self.profiles = ROUTING_CONFIG['profiles']
         self.constraints = ROUTING_CONFIG['constraints']
         self.cache = {}  # Simple in-memory cache
@@ -274,7 +276,7 @@ class RoutingService:
         """Optimize waypoints using ORS optimization API"""
         try:
             api_profile = profile['api_profile']
-            url = f"{self.ors_base_url}/optimization"
+            url = self.ors_optimization_url
             
             # Convert to ORS format
             jobs = [

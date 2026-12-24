@@ -31,7 +31,7 @@ print(f"✓ Key starts with: {API_KEY[:20]}...")
 print("\nTesting API connection...")
 print("-" * 60)
 
-url = "https://api.openrouteservice.org/v2/directions/foot-walking/geojson"
+url = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson"
 
 payload = {
     "coordinates": [
