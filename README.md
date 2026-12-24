@@ -4,7 +4,7 @@ RunBiX is a web app that rates the weather for running and biking at any point o
 
 ## Features
 
-- **Map**: Leaflet map with OpenStreetMap, satellite, topographic and OpenTopoMap base layers, and OpenWeather overlays (temperature, clouds, precipitation, wind, pressure). Click the map or search for a place to pick a location.
+- **Map**: Leaflet map with OpenStreetMap (default) and OpenTopoMap base layers, and OpenWeather overlays (temperature, clouds, precipitation, wind, pressure). Click the map or search for a place to pick a location. Place search runs only when you press Enter or click the search button, never while you type.
 - **Current weather**: temperature, wind, humidity, visibility, sunrise and sunset in the location's local time, with Good / Moderate / Bad ratings for running and biking.
 - **3-hourly forecast**: the next five 3-hour slots, each rated.
 - **5-day forecast**: one rated entry per day.
@@ -47,7 +47,7 @@ Choose the provider with `AI_PROVIDER` in `.env`. The default is `ollama`. Chat 
 
 | `AI_PROVIDER` | Needs in `.env` | Client and endpoint |
 | --- | --- | --- |
-| `ollama` (default) | `OLLAMA_API_URL`, `OLLAMA_MODEL` (optional `OLLAMA_FALLBACK_MODEL`, `OLLAMA_TIMEOUT`) | Local Ollama, `/api/generate` |
+| `ollama` (default) | `OLLAMA_API_URL`, `OLLAMA_MODEL` (optional `OLLAMA_FALLBACK_MODEL`, `OLLAMA_TIMEOUT`, default 120 seconds) | Local Ollama, `/api/generate` |
 | `openai` | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI-compatible client, `https://api.openai.com/v1` |
 | `gemini` | `GEMINI_API_KEY`, `GEMINI_MODEL` | OpenAI-compatible client, `https://generativelanguage.googleapis.com/v1beta/openai/` |
 | `grok` | `GROK_API_KEY`, `GROK_MODEL` | OpenAI-compatible client, `https://api.x.ai/v1` |
@@ -55,9 +55,22 @@ Choose the provider with `AI_PROVIDER` in `.env`. The default is `ollama`. Chat 
 
 - Model names are not built in. Set the one you want from the provider's current model list. If a key or model is missing, the API answers with HTTP 503 and a message naming the missing variable.
 - Optional `<PROVIDER>_BASE_URL` overrides the endpoint (for a proxy or a compatible server). `AI_TIMEOUT` (seconds, default 60) applies to cloud providers.
+- **When the AI fails**: if the model times out or returns an error, the backend answers with HTTP 503 and the app shows that the AI assistant is unavailable. There is no canned reply. Route planning still works without the AI sentence.
 - **Privacy**: with a cloud provider (`openai`, `gemini`, `grok`, `anthropic`) your question, the selected location, the forecast and your current route are sent to that company. With `ollama` they stay on your machine or network.
 
 For Ollama, install it from <https://ollama.com/> and pull a model, for example `ollama pull llama3.2:1b`.
+
+## Privacy and third-party hosts
+
+The app's fonts, icons, CSS and scripts are bundled into its own build and served from your server. The browser contacts only these other hosts:
+
+| Host | When | What it learns |
+| --- | --- | --- |
+| `*.tile.openstreetmap.org` | Always (default base map) | Visitor IP address and the map area viewed |
+| `*.tile.opentopomap.org` | Only if the OpenTopoMap layer is selected | Same |
+| `nominatim.openstreetmap.org` | Only when the user presses Enter or clicks search | Visitor IP address and the search text |
+
+Weather overlays, forecasts, routing and the AI assistant go through your own backend, which calls OpenWeather, OpenRouteService, Nominatim (place names for AI routes) and the selected AI provider. Those services see the backend's IP address and the coordinates or text sent. With a cloud AI provider, the chat text, location, forecast and route go to that company (see [AI providers](#ai-providers)). RunBiX stores no accounts and sets no cookies of its own. Check the terms of each service below before you run a public instance.
 
 ## Docker
 
@@ -111,8 +124,8 @@ It has its own [README](plugin/README.md) and is Apache 2.0 licensed.
 - Weather data and weather map tiles: [OpenWeather](https://openweathermap.org/).
 - Routing and elevation: [openrouteservice.org](https://openrouteservice.org/) by HeiGIT.
 - Map data, base tiles and place search: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-- Other tiles: [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA, SRTM), Esri World Imagery and World Topo Map.
-- Libraries: Leaflet and its plugins, Turf.js, Bootstrap, Font Awesome, Flask.
+- Other tiles: [OpenTopoMap](https://opentopomap.org/) (CC-BY-SA, SRTM).
+- Libraries: Leaflet and its plugins, Turf.js, Bootstrap, Font Awesome Free (icons CC BY 4.0, fonts OFL), Montserrat and Poppins (OFL, via Fontsource), Flask. Weather icons are Font Awesome Free SVGs.
 
 ## License
 
@@ -124,13 +137,12 @@ The code dependencies are permissively licensed, but several services this app c
 
 | Item | Concern |
 | --- | --- |
-| Esri "Satellite" and "Terrain (ESRI Topo)" tiles (`server.arcgisonline.com`) | Esri's terms for ArcGIS basemaps are aimed at ArcGIS users with an account or API key. Using the public tile URLs without one in a public app may not be allowed. Highest risk: remove these layers or get an Esri key before going public. |
 | OpenStreetMap standard tiles (`tile.openstreetmap.org`) | The [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light use only, forbids heavy or commercial-scale traffic, and the service can block you. Use a commercial or self-hosted tile provider for a busy site. Attribution is shown. |
-| Nominatim search (`nominatim.openstreetmap.org`) | The [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows 1 request per second and forbids search-as-you-type. The map search box can send a request per keystroke, and it is called from the browser. Use your own Nominatim or a geocoding provider for a public site. |
+| Nominatim search (`nominatim.openstreetmap.org`) | The [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows 1 request per second, forbids search-as-you-type and requires attribution. The search box sends a request only on Enter or click, at most one per second, and shows the attribution. The browser calls Nominatim directly, so the visitor's IP address and search text go to the OSMF servers; the backend's own lookups send an identifying `User-Agent` (set `NOMINATIM_USER_AGENT` for your deployment) and are limited to one per second. Heavy use needs your own Nominatim or a geocoding provider. |
 | OpenTopoMap tiles | CC-BY-SA. Attribution is shown. Run on donated servers, so heavy use is discouraged. |
 | OpenWeather (data and weather map tiles) | Free plan limits (calls per minute and per day) and attribution apply. OpenWeather publishes its data under open licences (CC BY-SA 4.0 / ODbL) with attribution and share-alike duties if you redistribute derived data. Check your plan and the current terms. |
 | OpenRouteService | Free key has daily and per-minute quotas. Credit "openrouteservice.org by HeiGIT | OpenStreetMap contributors". Read the HeiGIT terms before offering routing to the public. |
-| Google Fonts and CDNs (`fonts.googleapis.com`, unpkg, jsDelivr, cdnjs) | Fonts are open licensed (OFL), but the visitor's browser contacts Google and the CDNs, which can matter under EU privacy law. Self-host them if that is a problem. Font Awesome Free needs its attribution kept (icons CC BY 4.0). |
+| Fonts, icons and libraries | Served from this app's own build, with no Google Fonts or CDN. Montserrat and Poppins are OFL, Font Awesome Free fonts are OFL and icons CC BY 4.0 (keep the attribution), Leaflet and Bootstrap are BSD/MIT. |
 | `leaflet-editable` | WTFPL. Permissive, but some organizations do not accept it. |
 | `jsts` / `@turf/jsts` (pulled in by Turf) | EDL-1.0 OR EPL-1.0. EDL-1.0 is BSD-style, so this is fine. The npm license metadata is just not an SPDX name, so license scanners flag it. |
 | Llama 3.2 (default Ollama model in the docs) | Not shipped here, but you pull it yourself. It has its own [Community License](https://www.llama.com/llama3_2/license/) and acceptable use policy. Choose another model if that does not suit you. |
