@@ -10,6 +10,10 @@ import requests
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime, timedelta
 
+from utils.env import load_env
+
+load_env()
+
 logger = logging.getLogger(__name__)
 
 # Load routing config
@@ -41,7 +45,6 @@ ors_limiter = RateLimiter(ROUTING_CONFIG['api_config']['openrouteservice']['dail
 
 class RoutingService:
     def __init__(self):
-        self.ors_api_key = os.getenv('OPENROUTE_API_KEY')
         self.ors_base_url = ROUTING_CONFIG['api_config']['openrouteservice']['base_url']
         self.ors_optimization_url = ROUTING_CONFIG['api_config']['openrouteservice'].get(
             'optimization_url', 'https://api.heigit.org/vroom/v0')
@@ -49,6 +52,11 @@ class RoutingService:
         self.constraints = ROUTING_CONFIG['constraints']
         self.cache = {}  # Simple in-memory cache
     
+    @property
+    def ors_api_key(self):
+        # Read on use, so the value never depends on import order.
+        return os.getenv('OPENROUTE_API_KEY')
+
     def plan_route(self, 
                    start: Tuple[float, float],
                    end: Tuple[float, float],

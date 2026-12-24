@@ -3,7 +3,11 @@ import os
 import json
 import requests
 from datetime import datetime
-from dotenv import load_dotenv
+from utils.env import load_env
+
+# Must run before the service modules are imported: they read the environment.
+load_env()
+
 from services.weather_service import WeatherService, local_datetime
 from services.ai_service import AIService
 from services.routing_service import routing_service
@@ -12,8 +16,6 @@ from utils.forecast import analyze_conditions
 from utils.redact import redact_secrets, install_log_redaction
 import logging
 
-
-load_dotenv()
 
 # Configure logging
 logging.basicConfig(
