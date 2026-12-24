@@ -1,0 +1,12 @@
+{
+  "name": "runbix",
+  "description": "RunBiX plugin for running and biking weather and routes",
+  "owner": { "name": "Kazi Rifat Ahmed" },
+  "plugins": [
+    {
+      "name": "runbix",
+      "source": "./plugin",
+      "description": "Weather scores and GPX files for running and biking"
+    }
+  ]
+}

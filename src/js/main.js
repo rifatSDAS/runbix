@@ -689,8 +689,9 @@ function calculateOverallRating(ratings) {
 
     // Determine overall rating
     let rating;
-    if (percentage >= 75) {
-        rating = "Good";
+    // Any Bad factor (0) caps the rating at Moderate; percentage unchanged
+    if (percentage >= 75 && !values.includes(0)) {
+        rating = \"Good\";
     } else if (percentage >= 40) {
         rating = "Moderate";
     } else {

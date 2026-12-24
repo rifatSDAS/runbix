@@ -92,8 +92,9 @@ def calculate_overall_rating_weighted(
     percentage = (weighted_total / max_weighted) * 100 if max_weighted > 0 else 50
     percentage = min(100, max(0, percentage))  # Clamp between 0 and 100
 
-    # Determine overall rating
-    if percentage >= 80:
+    # Determine overall rating (a Bad factor, value 0, caps it at Moderate)
+    has_bad_factor = any(value == 0 for value, _ in rating_values_with_weights)
+    if percentage >= 80 and not has_bad_factor:
         rating = "Good"
     elif percentage >= 40:
         rating = "Moderate"
@@ -273,8 +274,9 @@ def calculate_overall_rating(rating_values: List[float]) -> Dict[str, Any]:
     # Calculate confidence percentage
     percentage = (total / max_possible) * 100 if max_possible > 0 else 50
 
-    # Determine overall rating
-    if percentage >= 80:
+    # Determine overall rating (a Bad factor, value 0, caps it at Moderate)
+    has_bad_factor = any(value == 0 for value in rating_values)
+    if percentage >= 80 and not has_bad_factor:
         rating = "Good"
     elif percentage >= 40:
         rating = "Moderate"

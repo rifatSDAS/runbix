@@ -151,7 +151,7 @@ function createDemoForecast(lat, lng) {
     const runningPercentage = (runningTotal / maxPossible) * 100;
 
     let runningRating, runningConfidence;
-    if (runningPercentage >= 75) {
+    if (runningPercentage >= 75 && !runningValues.includes(0)) {
       runningRating = "Good";
       runningConfidence = Math.round(runningPercentage);
     } else if (runningPercentage >= 40) {
@@ -184,7 +184,7 @@ function createDemoForecast(lat, lng) {
     const bikingPercentage = (bikingTotal / maxPossible) * 100;
 
     let bikingRating, bikingConfidence;
-    if (bikingPercentage >= 75) {
+    if (bikingPercentage >= 75 && !bikingValues.includes(0)) {
       bikingRating = "Good";
       bikingConfidence = Math.round(bikingPercentage);
     } else if (bikingPercentage >= 40) {

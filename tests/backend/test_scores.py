@@ -54,10 +54,18 @@ def test_running_is_unweighted_mean():
 
 def test_label_cutoffs_weighted_exact():
     w = lambda *v: [(x, 1.0) for x in v]
-    assert calculate_overall_rating_weighted(w(2, 2, 2, 2, 0))["rating"] == "Good"       # 80%
+    assert calculate_overall_rating_weighted(w(2, 2, 2, 2, 1))["rating"] == "Good"       # 90%
+    assert calculate_overall_rating_weighted(w(2, 2, 2, 2, 0))["rating"] == "Moderate"   # 80%, capped by Bad
     assert calculate_overall_rating_weighted(w(2, 2, 1, 1, 1))["rating"] == "Moderate"   # 70%
     assert calculate_overall_rating_weighted(w(2, 2, 0, 0, 0))["rating"] == "Moderate"   # 40%
     assert calculate_overall_rating_weighted(w(2, 1, 0, 0, 0))["rating"] == "Bad"        # 30%
+
+
+def test_bad_factor_caps_at_moderate_keeps_percentage():
+    r = calculate_overall_rating_weighted([(2, 1.0)] * 9 + [(0, 1.0)])
+    assert r["rating"] == "Moderate" and r["confidence"] == 90
+    r = calculate_overall_rating([2, 2, 2, 2, 2, 0])
+    assert r["rating"] == "Moderate" and r["confidence"] == 83
 
 
 def test_label_cutoffs_running():
