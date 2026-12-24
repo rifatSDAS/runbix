@@ -331,13 +331,12 @@ function initRoutingPlanner() {
       
       onAdd: function(map) {
         const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
-        const button = L.DomUtil.create('a', 'leaflet-control-layers-toggle', container);
-        button.innerHTML = '�';
+        const button = L.DomUtil.create('a', 'routing-toggle', container);
+        button.innerHTML = '<i class="fas fa-route" aria-hidden="true"></i>';
         button.title = 'Route Planner';
+        button.setAttribute('aria-label', 'Route Planner');
+        button.setAttribute('role', 'button');
         button.href = '#';
-        button.style.fontSize = '20px';
-        button.style.lineHeight = '26px';
-        button.style.textAlign = 'center';
         
         L.DomEvent.on(button, 'click', function(e) {
           L.DomEvent.stopPropagation(e);

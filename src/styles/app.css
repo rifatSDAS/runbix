@@ -1927,7 +1927,7 @@ footer {
 }
 
 /* Routing toggle button - uses Leaflet's default control style */
-.leaflet-control-layers-toggle.active {
+.routing-toggle.active {
     background-color: #f0f0f0;
 }
 
