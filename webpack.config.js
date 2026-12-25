@@ -56,14 +56,6 @@ module.exports = (env, argv) => {
                         },
                     ],
                 },
-                // Handling Leaflet specific assets
-                {
-                    test: /leaflet\.css$/,
-                    use: [
-                        isProduction ? MiniCssExtractPlugin.loader : 'style-loader',
-                        'css-loader'
-                    ]
-                },
                 {
                     test: /\.(png|svg|jpg|jpeg|gif)$/i,
                     type: 'asset/resource',

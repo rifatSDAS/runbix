@@ -56,12 +56,13 @@ def test_days_and_midday_follow_city_timezone(server_tz):
 
 def test_forecast_uv_month_uses_location_time(server_tz):
     svc = WeatherService("dummy")
-    # 20:00 UTC on 30 Apr is already 1 May in Tokyo (northern summer factor)
-    raw = {"city": {"timezone": TOKYO}, "list": [item(ts(2025, 4, 30, 20))]}
+    # 23:00 UTC on 30 Apr is already 08:00 on 1 May in Tokyo (northern summer factor)
+    raw = {"city": {"timezone": TOKYO}, "list": [item(ts(2025, 4, 30, 23))]}
     with patch.object(svc, "_get", return_value=raw):
         uv = svc.get_forecast(35.0, 139.0)[0]["factors"]["uv_index"]
-    assert uv == svc._estimate_uv_index(0, 35.0, datetime(2025, 5, 1, 5))
-    assert uv != svc._estimate_uv_index(0, 35.0, datetime(2025, 4, 30, 20))
+    sun = {"lon": 139.0, "timestamp": ts(2025, 4, 30, 23)}
+    assert uv == svc._estimate_uv_index(0, 35.0, datetime(2025, 5, 1, 8), **sun) > 0
+    assert uv != svc._estimate_uv_index(0, 35.0, datetime(2025, 4, 30, 23), **sun)
 
 
 def test_missing_city_timezone_means_utc(server_tz):
@@ -76,12 +77,13 @@ def test_current_weather_uv_month_uses_location_time(server_tz):
         "weather": [{"main": "Clear", "description": "clear sky", "icon": "01d"}],
         "main": {"temp": 20, "feels_like": 20, "humidity": 50, "pressure": 1000},
         "wind": {"speed": 3}, "clouds": {"all": 0}, "visibility": 10000,
-        "sys": {"sunrise": ts(2025, 4, 30, 18), "sunset": ts(2025, 4, 30, 21)}, "dt": ts(2025, 4, 30, 20),
+        "sys": {"sunrise": ts(2025, 4, 30, 18), "sunset": ts(2025, 5, 1, 9)}, "dt": ts(2025, 4, 30, 23),
         "timezone": TOKYO, "name": "Tokyo",
     }
     with patch.object(svc, "_get", return_value=raw):
         w = svc.get_current_weather(35.0, 139.0)
-    assert w["uv_index"] == svc._estimate_uv_index(0, 35.0, datetime(2025, 5, 1, 5))
+    assert w["uv_index"] == svc._estimate_uv_index(
+        0, 35.0, datetime(2025, 5, 1, 8), lon=139.0, timestamp=ts(2025, 4, 30, 23)) > 0
 
 
 # --- 15-hour forecast ------------------------------------------------------
@@ -96,7 +98,7 @@ def app_module(monkeypatch):
 
 def test_hourly_uses_shared_estimators_and_local_time(app_module, server_tz):
     raw = {"city": {"timezone": TOKYO},
-           "list": [item(ts(2025, 4, 30, 20 + 3 * i), temp=22, clouds=40) for i in range(0, 1)]
+           "list": [item(ts(2025, 4, 30, 23), temp=22, clouds=40)]
            + [item(ts(2025, 5, 1, 2), temp=22, clouds=40)] * 4}
     resp = MagicMock()
     resp.json.return_value = raw
@@ -106,8 +108,9 @@ def test_hourly_uses_shared_estimators_and_local_time(app_module, server_tz):
     assert r.status_code == 200
     first = r.get_json()["forecast"][0]
     svc = app_module.weather_service
-    assert first["date"] == "2025-05-01T05:00:00"
-    assert first["factors"]["uv_index"] == svc._estimate_uv_index(40, 35.0, datetime(2025, 5, 1, 5))
+    assert first["date"] == "2025-05-01T08:00:00"
+    assert first["factors"]["uv_index"] == svc._estimate_uv_index(
+        40, 35.0, datetime(2025, 5, 1, 8), lon=139, timestamp=ts(2025, 4, 30, 23)) > 0
     assert "pollen" not in first["factors"]
     assert first["estimated_fields"] == ["uv_index"]
 

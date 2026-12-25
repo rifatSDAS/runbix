@@ -1,3 +1,4 @@
+import math
 import requests
 import json
 from datetime import datetime, timedelta, timezone
@@ -21,6 +22,30 @@ def local_datetime(timestamp, offset_seconds=0):
     except (TypeError, ValueError):
         offset = 0
     return datetime.fromtimestamp(timestamp, timezone.utc).replace(tzinfo=None) + timedelta(seconds=offset)
+
+
+def sun_height_factor(lat, lon, timestamp):
+    """Share of the solar-noon UV reaching the ground at this moment (0 to 1).
+
+    Clear-sky UV rises roughly with sin(solar elevation) ** 2.4, so it is low
+    after sunrise and before sunset. Uses UTC and longitude, not clock time.
+    """
+    utc = datetime.fromtimestamp(timestamp, timezone.utc)
+    hours = utc.hour + utc.minute / 60 + utc.second / 3600
+    g = 2 * math.pi / 365 * (utc.timetuple().tm_yday - 1 + (hours - 12) / 24)
+    # Declination (radians) and equation of time (minutes), Spencer/NOAA series
+    decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g)
+            - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g)
+            - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    eq_time = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
+                        - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    hour_angle = math.radians(15 * (hours + eq_time / 60 - 12) + float(lon))
+    phi = math.radians(float(lat))
+    noon = math.cos(phi - decl)
+    now = math.sin(phi) * math.sin(decl) + math.cos(phi) * math.cos(decl) * math.cos(hour_angle)
+    if noon <= 0 or now <= 0:
+        return 0.0
+    return min(1.0, (now / noon) ** 2.4)
 
 
 # OpenWeather condition groups that mean precipitation is falling right now.
@@ -107,6 +132,7 @@ class WeatherService:
                 float(item["clouds"]["all"]), float(lat),
                 local_datetime(item["dt"], data.get("timezone", 0)),
                 is_night=not (data["sys"]["sunrise"] <= data["dt"] <= data["sys"]["sunset"]),
+                lon=lon, timestamp=data["dt"],
             )
         except Exception:
             pass
@@ -129,12 +155,12 @@ class WeatherService:
         )
 
         # Process the 3-hour forecast data into daily forecasts
-        daily_forecasts = self._process_forecast_data(data, lat)
+        daily_forecasts = self._process_forecast_data(data, lat, lon)
 
         # Ensure we return exactly 5 days
         return daily_forecasts[:5]
 
-    def _process_forecast_data(self, data, lat=0.0):
+    def _process_forecast_data(self, data, lat=0.0, lon=None):
         """
         Process raw 3-hour forecast data into daily forecasts
 
@@ -250,6 +276,7 @@ class WeatherService:
                 uv_index = self._estimate_uv_index(
                     float(cloud_cover), lat_val, local_datetime(mid_day_item["dt"], tz_offset),
                     is_night=mid_day_item.get("sys", {}).get("pod") == "n",
+                    lon=lon, timestamp=mid_day_item["dt"],
                 )
             except Exception as e:
                 # Fallback to default value in case of errors
@@ -321,7 +348,7 @@ class WeatherService:
 
     #     return round(uv_index, 1)
 
-    def _estimate_uv_index(self, cloud_cover, lat, dt, is_night=False):
+    def _estimate_uv_index(self, cloud_cover, lat, dt, is_night=False, lon=None, timestamp=None):
         """
         Estimate UV index based on cloud cover and location
 
@@ -330,6 +357,8 @@ class WeatherService:
             lat (float): Latitude
             dt (datetime): Date and time
             is_night (bool): True when the sun is down at the location
+            lon, timestamp: Longitude and UTC timestamp. With both, the value is
+                scaled by the sun's height; without them it is the midday value.
 
         Returns:
             float: Estimated UV index (0 at night)
@@ -371,5 +400,8 @@ class WeatherService:
 
         # Ensure it's within valid range (0-11)
         uv_index = max(0, min(11, uv_index))
+
+        if lon is not None and timestamp is not None:
+            uv_index *= sun_height_factor(lat_float, lon, timestamp)
 
         return round(uv_index, 1)

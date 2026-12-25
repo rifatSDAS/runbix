@@ -44,8 +44,8 @@ def _load_app(monkeypatch, **env):
 def test_forecast_uv_uses_real_latitude():
     svc = WeatherService("dummy")
     with patch.object(svc, "_get", return_value=_forecast_raw()):
-        high = svc.get_forecast(0.0, 10.0)[0]["factors"]["uv_index"]
-        polar = svc.get_forecast(70.0, 10.0)[0]["factors"]["uv_index"]
+        high = svc.get_forecast(0.0, -45.0)[0]["factors"]["uv_index"]
+        polar = svc.get_forecast(70.0, -45.0)[0]["factors"]["uv_index"]
     assert polar < high
 
 
@@ -53,7 +53,8 @@ def test_current_weather_uses_estimators():
     svc = WeatherService("dummy")
     with patch.object(svc, "_get", return_value=RAW_CURRENT):
         w = svc.get_current_weather(10.0, 10.0)
-    expected_uv = svc._estimate_uv_index(20.0, 10.0, datetime.fromtimestamp(RAW_CURRENT["dt"]))
+    expected_uv = svc._estimate_uv_index(
+        20.0, 10.0, datetime.fromtimestamp(RAW_CURRENT["dt"]), lon=10.0, timestamp=RAW_CURRENT["dt"])
     assert w["uv_index"] == expected_uv
     assert "pollen" not in w
 

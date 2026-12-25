@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from services.weather_service import WeatherService
+from services.weather_service import WeatherService, sun_height_factor
 
 
 def ts(*a):
@@ -33,6 +33,17 @@ def test_estimator_night_is_zero():
     dt = datetime(2025, 6, 21, 12)
     assert svc._estimate_uv_index(0, 10, dt, is_night=True) == 0
     assert svc._estimate_uv_index(0, 10, dt) > 0
+
+
+def test_uv_follows_sun_height():
+    # Equator at the prime meridian near the equinox: solar noon is about 12:07 UTC
+    f = [sun_height_factor(0, 0, ts(2025, 3, 20, h)) for h in (0, 7, 9, 12, 15, 17)]
+    assert f[0] == 0
+    assert f[1] < 0.1 < f[2] < 0.6
+    assert f[3] > 0.99
+    assert f[4] < 0.6 and f[5] < 0.1
+    # Clock time must not matter: same solar time at 90 degrees east, 6 hours earlier
+    assert abs(sun_height_factor(0, 90, ts(2025, 3, 20, 6)) - f[3]) < 0.01
 
 
 def test_current_weather_night_and_day():

@@ -26,7 +26,7 @@ logging.basicConfig(
 
 install_log_redaction()
 
-app = Flask(__name__, static_folder="../dist")
+app = Flask(__name__, static_folder="../dist", static_url_path="")
 app.logger.setLevel(logging.INFO)
 
 from flask_cors import CORS
@@ -406,7 +406,8 @@ def get_hourly_forecast():
 
             # UV comes from the same estimator as the 5-day forecast
             uv_index = weather_service._estimate_uv_index(
-                float(item["clouds"]["all"]), lat, dt
+                float(item["clouds"]["all"]), lat, dt, is_night=item.get("sys", {}).get("pod") == "n",
+                lon=lon, timestamp=item["dt"],
             )
 
             # Prepare the processed entry

@@ -1,7 +1,4 @@
 //** Basic Imports and Initialization Functions */
-// Import styles
-import './styles/app.css';
-
 // Import custom fullscreen control
 import './components/map/CustomFullscreenControl.css';
 import { CustomFullscreenControl } from './components/map/CustomFullscreenControl';
@@ -21,6 +18,7 @@ import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
+import './styles/app.css'; // after Bootstrap, so the app's own styles win
 import 'bootstrap';
 import L from 'leaflet';
 import { weatherIconUrl } from './utils/weatherIcons';
@@ -836,15 +834,12 @@ function showBackendError(error) {
 function identifyRegion(lat) {
   const absLat = Math.abs(lat);
 
-  if ((absLat <= 45 && lat >= 0) || (absLat <= 35 && lat < 0)) {
+  if (absLat <= 23.5) { // same limits as backend/utils/geo_utils.py
     return {
       name: "Equatorial",
       climate: "Tropic"
     };
-  } else if (
-    (absLat > 45 && absLat <= 65 && lat >= 0) ||
-    (absLat > 35 && absLat <= 55 && lat < 0)
-  ) {
+  } else if (absLat <= 66.5) {
     return {
       name: "Mid-Latitude",
       climate: "Sub-tropic & Temperate"
